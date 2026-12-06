@@ -11,7 +11,7 @@ struct PosturePalApp: App {
         MenuBarExtra {
             MenuContent().environmentObject(state)
         } label: {
-            Image(systemName: state.isSnoozed ? "figure.seated.side" : "figure.stand")
+            Image(nsImage: MenuIcon.make(snoozed: state.isSnoozed))
         }
     }
 }
@@ -21,6 +21,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let args = CommandLine.arguments
         if let i = args.firstIndex(of: "--snapshot"), i + 1 < args.count {
             MainActor.assumeIsolated { Snapshot.render(to: args[i + 1]) }
+            exit(0)
+        }
+        if let i = args.firstIndex(of: "--icon"), i + 1 < args.count {
+            MainActor.assumeIsolated { IconExport.render(to: args[i + 1]) }
             exit(0)
         }
         NSApp.setActivationPolicy(.accessory)

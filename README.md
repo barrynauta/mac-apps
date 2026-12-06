@@ -1,5 +1,7 @@
 # Posture Pal
 
+<img src="docs/app-icon.png" width="128" align="right" alt="Posture Pal app icon">
+
 A tiny macOS menu-bar app. Every 20 minutes of real work at your Mac, a small martial artist walks in at the bottom right of the screen, bows, stands up tall and reminds you to do the same. Then it leaves by itself. No sound, no notifications, no clicks needed.
 
 ![Arrive, bow, stand tall](docs/poses.png)
@@ -30,9 +32,9 @@ Posture Pal reads three things, all locally: how long since the last keyboard or
 
 A headset that plays music can count as "microphone in use" on some devices; the Pal then waits until it stops.
 
-## Pictures
+## Pictures and icons
 
-`PosturePal --snapshot <folder>` renders the three poses as PNG files (that is how `docs/poses.png` was made).
+Everything is drawn in code. `PosturePal --snapshot <folder>` renders the three poses (`docs/poses.png`); `./make_icon.sh` renders the app icon and the menu-bar head and rebuilds `Resources/AppIcon.icns`.
 
 ## Licence
 
