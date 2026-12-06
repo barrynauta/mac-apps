@@ -1,0 +1,39 @@
+# Posture Pal
+
+A tiny macOS menu-bar app. Every 20 minutes of real work at your Mac, a small martial artist walks in at the bottom right of the screen, bows, stands up tall and reminds you to do the same. Then it leaves by itself. No sound, no notifications, no clicks needed.
+
+![Arrive, bow, stand tall](docs/poses.png)
+
+## What it does
+
+- Counts only **active** time: lock the screen, let the Mac sleep or step away for two minutes, and the count starts again.
+- Waits while you are **in a call**: if any app uses the camera or a microphone, the Pal holds back until the call ends.
+- Stays out of your way: it never takes keyboard focus, and a click sends it away early.
+- Menu-bar menu: next nudge countdown, *Show Pal now*, *Snooze 1 hour*, *Snooze until tomorrow*, interval (10 to 60 minutes), *Open at login*.
+
+## Install
+
+Needs macOS 14 or later and the Swift toolchain (Xcode or the Command Line Tools).
+
+```sh
+git clone https://github.com/barrynauta/posture-pal.git
+cd posture-pal
+./make_app.sh
+open ~/Applications/PosturePal.app
+```
+
+The app is ad-hoc signed by the build script, so it runs on the Mac that built it.
+
+## Privacy
+
+Posture Pal reads three things, all locally: how long since the last keyboard or mouse event, whether the screen is locked, and whether a camera or microphone is *running* (the device's "in use" flag). It never opens the camera or microphone, needs no permissions, and sends nothing anywhere.
+
+A headset that plays music can count as "microphone in use" on some devices; the Pal then waits until it stops.
+
+## Pictures
+
+`PosturePal --snapshot <folder>` renders the three poses as PNG files (that is how `docs/poses.png` was made).
+
+## Licence
+
+MIT, see [LICENSE](LICENSE). The Pal is an original character.
