@@ -76,7 +76,7 @@ enum MenuIcon {
 /// 1024 x 1024 canvas with the 824-point rounded square of the macOS icon grid.
 struct AppIconView: View {
     private let corner: CGFloat = 185
-    private let figureScale: CGFloat = 4.4
+    private let figureScale: CGFloat = 5.2
 
     var body: some View {
         ZStack {
@@ -87,7 +87,7 @@ struct AppIconView: View {
             PalFigure()
                 .scaleEffect(figureScale)
                 .frame(width: 140 * figureScale, height: 210 * figureScale)
-                .offset(y: 170)
+                .offset(x: 30, y: 230)
                 .frame(width: 824, height: 824)
                 .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
         }
