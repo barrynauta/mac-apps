@@ -2,7 +2,7 @@
 
 <img src="docs/app-icon.png" width="128" align="right" alt="Posture Pal app icon">
 
-A tiny macOS menu-bar app. Every 20 minutes of real work at your Mac, a small martial artist walks in at the bottom right of the screen, bows, stands up tall and reminds you to do the same. Then it leaves by itself. No sound, no notifications, no clicks needed.
+A tiny macOS menu-bar app. Every 20 minutes of real work at your Mac, a bear cub in a blue gi steps in at the bottom right of the screen, bows, stands up tall and reminds you to do the same. Then it leaves by itself. No sound, no notifications, no clicks needed.
 
 ![Arrive, bow, stand tall](docs/poses.png)
 
@@ -38,4 +38,4 @@ Everything is drawn in code. `PosturePal --snapshot <folder>` renders the three 
 
 ## Licence
 
-MIT, see [LICENSE](LICENSE). The Pal is an original character.
+MIT, see [LICENSE](LICENSE). The Pal, a bear cub martial artist, is an original character.

@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-// MARK: - Menu-bar icon: the Pal's head as a template image
+// MARK: - Menu-bar icon: the bear's head as a template image
 
 enum MenuIcon {
     /// 18 x 18 point template image (macOS tints it for light and dark menu bars).
@@ -22,52 +22,43 @@ enum MenuIcon {
     private static func draw(snoozed: Bool) {
         NSColor.black.setFill()
         NSColor.black.setStroke()
+        let head = NSRect(x: 2.4, y: 3.6, width: 13.2, height: 13.2)
 
-        // topknot
-        NSBezierPath(ovalIn: NSRect(x: 7.1, y: 0.6, width: 3.8, height: 3.8)).fill()
-        NSBezierPath(rect: NSRect(x: 8.0, y: 3.4, width: 2.0, height: 1.4)).fill()
+        // outlined ears (solid ears read as a panda), then cut the head disc out of them
+        for x in [1.4, 11.0] {
+            let ear = NSBezierPath(ovalIn: NSRect(x: x + 0.6, y: 2.0, width: 4.4, height: 4.4))
+            ear.lineWidth = 1.3
+            ear.stroke()
+        }
+        NSGraphicsContext.current?.compositingOperation = .clear
+        NSBezierPath(ovalIn: head).fill()
+        NSGraphicsContext.current?.compositingOperation = .sourceOver
 
         // head outline
-        let head = NSRect(x: 2.6, y: 4.3, width: 12.8, height: 12.8)
         let outline = NSBezierPath(ovalIn: head.insetBy(dx: 0.7, dy: 0.7))
         outline.lineWidth = 1.4
         outline.stroke()
 
-        // hair: the top of the head, with a soft fringe
-        NSGraphicsContext.saveGraphicsState()
-        NSBezierPath(ovalIn: head).addClip()
-        let hair = NSBezierPath()
-        hair.move(to: NSPoint(x: 2, y: 4))
-        hair.line(to: NSPoint(x: 16, y: 4))
-        hair.line(to: NSPoint(x: 16, y: 9.4))
-        hair.curve(to: NSPoint(x: 9, y: 8.3), controlPoint1: NSPoint(x: 13.5, y: 9.6), controlPoint2: NSPoint(x: 11, y: 8.3))
-        hair.curve(to: NSPoint(x: 2, y: 9.4), controlPoint1: NSPoint(x: 7, y: 8.3), controlPoint2: NSPoint(x: 4.5, y: 9.6))
-        hair.close()
-        hair.fill()
-        NSGraphicsContext.restoreGraphicsState()
-
         // eyes
         if snoozed {
-            for x in [5.6, 10.4] {
+            for x in [5.3, 10.7] {
                 let lid = NSBezierPath()
-                lid.move(to: NSPoint(x: x, y: 11.6))
-                lid.line(to: NSPoint(x: x + 2, y: 11.6))
-                lid.lineWidth = 1.2
+                lid.move(to: NSPoint(x: x, y: 8.9))
+                lid.curve(to: NSPoint(x: x + 2, y: 8.9), controlPoint1: NSPoint(x: x + 0.5, y: 9.9), controlPoint2: NSPoint(x: x + 1.5, y: 9.9))
+                lid.lineWidth = 1.1
                 lid.lineCapStyle = .round
                 lid.stroke()
             }
         } else {
-            NSBezierPath(ovalIn: NSRect(x: 5.8, y: 10.4, width: 2, height: 2)).fill()
-            NSBezierPath(ovalIn: NSRect(x: 10.2, y: 10.4, width: 2, height: 2)).fill()
+            NSBezierPath(ovalIn: NSRect(x: 5.4, y: 7.8, width: 2, height: 2.2)).fill()
+            NSBezierPath(ovalIn: NSRect(x: 10.6, y: 7.8, width: 2, height: 2.2)).fill()
         }
 
-        // smile
-        let smile = NSBezierPath()
-        smile.move(to: NSPoint(x: 7.3, y: 13.6))
-        smile.curve(to: NSPoint(x: 10.7, y: 13.6), controlPoint1: NSPoint(x: 8.2, y: 15), controlPoint2: NSPoint(x: 9.8, y: 15))
-        smile.lineWidth = 1.1
-        smile.lineCapStyle = .round
-        smile.stroke()
+        // snout with nose
+        let snout = NSBezierPath(ovalIn: NSRect(x: 6.0, y: 10.4, width: 6.0, height: 4.6))
+        snout.lineWidth = 1.1
+        snout.stroke()
+        NSBezierPath(ovalIn: NSRect(x: 7.6, y: 10.9, width: 2.8, height: 1.9)).fill()
     }
 }
 
@@ -76,7 +67,7 @@ enum MenuIcon {
 /// 1024 x 1024 canvas with the 824-point rounded square of the macOS icon grid.
 struct AppIconView: View {
     private let corner: CGFloat = 185
-    private let figureScale: CGFloat = 5.2
+    private let figureScale: CGFloat = 4.5
 
     var body: some View {
         ZStack {
@@ -87,7 +78,7 @@ struct AppIconView: View {
             PalFigure()
                 .scaleEffect(figureScale)
                 .frame(width: 140 * figureScale, height: 210 * figureScale)
-                .offset(x: 30, y: 230)
+                .offset(x: 27, y: 201)
                 .frame(width: 824, height: 824)
                 .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
         }
