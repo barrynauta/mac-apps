@@ -2,7 +2,7 @@
 
 <img src="docs/app-icon.png" width="128" align="right" alt="Posture Pal app icon">
 
-A tiny macOS menu-bar app. Every 20 minutes of real work at your Mac, a brown bear in a white gi and black belt steps in at the bottom right of the screen, bows, stands up tall and reminds you to do the same. Then it leaves by itself. No sound, no notifications, no clicks needed.
+A tiny macOS menu-bar app. Every 20 minutes of real work at your Mac, a grizzly in a white gi and black belt steps in at the bottom right of the screen, bows, stands up tall and reminds you to do the same. Then it leaves by itself. No sound, no notifications, no clicks needed.
 
 ![Arrive, bow, stand tall](docs/poses.png)
 
@@ -34,7 +34,7 @@ A headset that plays music can count as "microphone in use" on some devices; the
 
 ## Pictures and icons
 
-Everything is drawn in code. `PosturePal --snapshot <folder>` renders the three poses (`docs/poses.png`); `./make_icon.sh` renders the app icon and the menu-bar head and rebuilds `Resources/AppIcon.icns`.
+Everything is drawn in code. `PosturePal --snapshot <folder>` renders the poses and the strip `poses.png` (copy it to `docs/`); `./make_icon.sh` renders the app icon and the menu-bar head and rebuilds `Resources/AppIcon.icns`.
 
 ## Licence
 

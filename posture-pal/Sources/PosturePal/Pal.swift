@@ -177,12 +177,14 @@ enum Snapshot {
             ("3-bow", 32, 1, false),
             ("4-stand-tall", 0, 1.04, true),
         ]
+        var scenes: [PalModel] = []
         for (name, bow, tall, bubble) in poses {
             let model = PalModel(line: "Sit tall")
             model.visible = true
             model.bow = bow
             model.tall = tall
             model.bubble = bubble
+            scenes.append(model)
             let view = PalScene(model: model).background(Color(white: 0.93))
             let renderer = ImageRenderer(content: view)
             renderer.scale = 2
@@ -190,6 +192,15 @@ enum Snapshot {
                let rep = NSBitmapImageRep(data: tiff), let png = rep.representation(using: .png, properties: [:]) {
                 try? png.write(to: url.appendingPathComponent("\(name).png"))
             }
+        }
+        // the README strip: arrive, bow, deep bow, stand tall, side by side
+        let strip = HStack(spacing: 0) { ForEach(scenes.indices, id: \.self) { PalScene(model: scenes[$0]) } }
+            .background(Color(white: 0.93))
+        let renderer = ImageRenderer(content: strip)
+        renderer.scale = 2
+        if let image = renderer.nsImage, let tiff = image.tiffRepresentation,
+           let rep = NSBitmapImageRep(data: tiff), let png = rep.representation(using: .png, properties: [:]) {
+            try? png.write(to: url.appendingPathComponent("poses.png"))
         }
     }
 }
