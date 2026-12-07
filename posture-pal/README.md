@@ -4,6 +4,8 @@
 
 A tiny macOS menu-bar app. Every 20 minutes of real work at your Mac, a grizzly in a white gi and black belt steps in at the bottom right of the screen, bows, stands up tall and reminds you to do the same. Then it leaves by itself. No sound, no notifications, no clicks needed.
 
+<img src="docs/bow.gif" width="160" alt="The Pal bowing and standing tall">
+
 ![Arrive, bow, stand tall](docs/poses.png)
 
 ## What it does

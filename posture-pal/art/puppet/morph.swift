@@ -8,6 +8,9 @@ import UniformTypeIdentifiers
 // Frame i has its head at point i/(N-1) of the head path (the same Catmull-Rom curve as PalFigure). Between
 // two drawings both are bent to that head point, then morphed with optical flow: each is warped part of
 // the way toward the other and the two are blended, so details move instead of dissolving.
+// The belt is a second fixed point: Gemini drew it at slightly different heights, so each drawing is also
+// stretched between the knees and the belt and between the belt and the head until its belt sits where
+// drawing 1 has it; otherwise the belt jumps where one drawing hands over to the next.
 let a = CommandLine.arguments
 let parts = URL(fileURLWithPath: a[1]), out = URL(fileURLWithPath: a[2]), N = Int(a[3])!
 let W = 325, H = 498
@@ -51,12 +54,33 @@ func cg(_ img: Img, grey: Bool) -> CGImage {
         for k in 0..<4 { o[at + k] += img[j + k] * ww * wgt }
     }
 }
-/// bend at the knee line so the head moves from `h` to `t` (inverse mapping of PalFigure.bend)
-func bend(_ img: Img, _ h: CGPoint, _ t: CGPoint) -> Img {
-    let dx = Double(t.x - h.x), dy = Double(t.y - h.y), l = kneeY - Double(h.y)
+/// The belt's top edge in a drawing: for every column, the first row between 240 and 330 that starts a run
+/// of 3 near-black, near-neutral pixels (the belt; fur is brown, the gi white); the median over the columns.
+func beltTop(_ img: Img) -> Double {
+    func dark(_ x: Int, _ y: Int) -> Bool {
+        let i = y * W + x, r = img[i * 4], g = img[i * 4 + 1], b = img[i * 4 + 2], al = img[i * 4 + 3]
+        guard al > 0.8 else { return false }
+        let mx = max(r, g, b) / al, mn = min(r, g, b) / al
+        return mx < 0.28 && mx - mn < 0.06
+    }
+    var tops: [Int] = []
+    for x in 0..<W { if let y = (240..<330).first(where: { dark(x, $0) && dark(x, $0 + 1) && dark(x, $0 + 2) }) { tops.append(y) } }
+    tops.sort()
+    return tops.isEmpty ? 0 : Double(tops[tops.count / 2])
+}
+let beltRef = 285.0   // a row on drawing 1's belt: the belt stays on this row in every frame
+
+/// Bend a drawing so its head moves from `h` to `t` and its belt from `b` to beltRef, keeping the knee line
+/// still: piecewise vertical stretch (knee to belt, belt to head) and a shear proportional to the height
+/// above the knees (the same idea as PalFigure.bend, which only moves the head).
+func bend(_ img: Img, _ h: CGPoint, _ t: CGPoint, belt b: Double) -> Img {
+    let dx = Double(t.x - h.x), l = kneeY - Double(h.y)
     var o = Img(repeating: 0, count: W * H * 4)
     for y in 0..<H { for x in 0..<W {
-        let sy = (Double(y) - dy * kneeY / l) / (1 - dy / l)
+        let yy = Double(y)
+        let sy = yy >= beltRef
+            ? kneeY - (kneeY - yy) * (kneeY - b) / (kneeY - beltRef)
+            : b - (beltRef - yy) * (b - Double(h.y)) / (beltRef - Double(t.y))
         let sx = Double(x) - dx * (kneeY - sy) / l
         sample(img, sx, sy, &o, (y * W + x) * 4, 1)
     } }
@@ -112,16 +136,19 @@ func head(_ f: Double) -> CGPoint {
 }
 
 let uppers = (1...5).map { load("upper-\($0).png") }
+let tops = uppers.map(beltTop)
+let belts = tops.map { beltRef + $0 - tops[0] }   // the belt row in each drawing, drawing 1's on beltRef
+print("belt top edges:", tops)
 try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
 for i in 0..<N {
     let f = Double(i) / Double(N - 1), h = head(f)
     let k = min(nodeAt.lastIndex(where: { $0 <= f }) ?? 0, nodes.count - 2)
     let t = (f - nodeAt[k]) / (nodeAt[k + 1] - nodeAt[k])
     let img: Img
-    if k == 0 { img = bend(uppers[0], heads[0], h) }
-    else if t < 0.001 { img = bend(uppers[k - 1], heads[k - 1], h) }
-    else if t > 0.999 { img = bend(uppers[k], heads[k], h) }
-    else { img = morph(bend(uppers[k - 1], heads[k - 1], h), bend(uppers[k], heads[k], h), t) }
+    let a = k == 0 ? 0 : k - 1, b = k
+    if k == 0 || t < 0.001 { img = bend(uppers[a], heads[a], h, belt: belts[a]) }
+    else if t > 0.999 { img = bend(uppers[b], heads[b], h, belt: belts[b]) }
+    else { img = morph(bend(uppers[a], heads[a], h, belt: belts[a]), bend(uppers[b], heads[b], h, belt: belts[b]), t) }
     let d = CGImageDestinationCreateWithURL(out.appendingPathComponent(String(format: "upper-%02d.png", i)) as CFURL, UTType.png.identifier as CFString, 1, nil)!
     CGImageDestinationAddImage(d, cg(img, grey: false), nil); CGImageDestinationFinalize(d)
     print(String(format: "frame %02d  f %.3f  segment %d  t %.2f  head %.1f %.1f", i, f, k, t, h.x, h.y))
