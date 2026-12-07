@@ -2,7 +2,7 @@
 //
 // Renders the Pal's bow from puppet parts: <partsdir> holds legs.png, upper-1.png ... upper-N.png (the
 // body above the knees, from a slight bow to the deepest bow, facing left, all on one canvas) and
-// parts.json ({"canvas": [w, h], "knee": [x, y]}, optionally "hems": [row per drawing], see below), as
+// parts.json ({"canvas": [w, h], "knee": [x, y]}, optionally "hems" and "backs", see below), as
 // written by prepare.swift. Writes to <outdir>: legs.png, upper-00.png ... (default 40 frames, from
 // upright to the deepest bow) and puppet.json, which PalFigure reads. Copy <outdir> to Resources/Bear.
 //
@@ -17,6 +17,10 @@
 //   the belt (found automatically: the top edge of near-black, near-neutral pixels; skipped when a drawing
 //   has none) and, if parts.json lists "hems", the bottom edge of the jacket, so neither seems to slide
 //   when one drawing hands over to the next.
+// - If parts.json lists "backs" (pixels per drawing, + = down), the back of the hips of that drawing is
+//   pushed down: fully at the back edge, fading out toward the front of the body, toward the knees and
+//   toward the shoulders. For a drawing whose hips sit higher at the back than in the others, which looks
+//   as if the figure throws its backside up.
 // - Between two drawings, both are bent to the same head point and morphed with optical flow (Apple
 //   Vision): each is warped part of the way toward the other and the two are blended, so details move
 //   instead of dissolving.
@@ -32,7 +36,7 @@ let N = args.count > 3 && !args[3].hasPrefix("--") ? Int(args[3])! : 40
 func option(_ name: String, _ def: Double) -> Double { args.firstIndex(of: name).map { Double(args[$0 + 1])! } ?? def }
 let uprightBack = option("--upright", 4.4), tallBack = option("--tall", 6.8)
 
-struct Parts: Decodable { var canvas: [Int]; var knee: [Double]; var hems: [Double]? }
+struct Parts: Decodable { var canvas: [Int]; var knee: [Double]; var hems: [Double]?; var backs: [Double]? }
 let spec = try! JSONDecoder().decode(Parts.self, from: Data(contentsOf: parts.appendingPathComponent("parts.json")))
 let W = spec.canvas[0], H = spec.canvas[1]
 let kneeX = spec.knee[0], kneeY = spec.knee[1]
@@ -151,11 +155,24 @@ func bend(_ k: Int, to t: CGPoint) -> Img {
         return src[i] + (y - dst[i]) * (src[i + 1] - src[i]) / (dst[i + 1] - dst[i])
     }
     let dx = Double(t.x - h.x), l = kneeY - Double(h.y)
+    // the push on the back of the hips: full from 90 px behind the knee point backwards, nothing from 20 px
+    // in front of it; full between 90 px above the belt and 25 px above the knee line, fading to nothing
+    // 60 px further up and at the knee line itself
+    let back = spec.backs.map { $0[k] } ?? 0, belt = beltTarget ?? kneeY - 130
+    func push(_ x: Double, _ y: Double) -> Double {
+        guard back != 0 else { return 0 }
+        let wx = min(1, max(0, (x - (kneeX - 20)) / 110))
+        let top = belt - 90, low = kneeY - 25
+        let wy = y < top ? max(0, 1 - (top - y) / 60) : y > low ? max(0, (kneeY - y) / 25) : 1
+        return back * wx * wy
+    }
     var o = Img(repeating: 0, count: W * H * 4)
     for y in 0..<H {
-        let sy = sourceRow(Double(y))
-        let shift = dx * (kneeY - sy) / l
-        for x in 0..<W { sample(img, Double(x) - shift, sy, &o, (y * W + x) * 4, 1) }
+        for x in 0..<W {
+            let sy = sourceRow(Double(y) - push(Double(x), Double(y)))
+            let shift = dx * (kneeY - sy) / l
+            sample(img, Double(x) - shift, sy, &o, (y * W + x) * 4, 1)
+        }
     }
     return o
 }

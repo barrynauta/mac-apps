@@ -44,7 +44,7 @@ The bear is drawn artwork (made with Gemini, in `art/`), animated as a cut-out p
 
 ![The parts: the legs, and five upper bodies from a slight to the deepest bow](docs/puppet-parts.png)
 
-The frames are computed from those five drawings. The head moves at an even pace along one curve, each drawing is bent at the knees to follow it (knees, belt and jacket hem stay in place), and between two drawings the frames are optical-flow morphs, so folds and paws move instead of jumping.
+The frames are computed from those five drawings. The head moves at an even pace along one curve, each drawing is bent at the knees to follow it (knees, belt, jacket hem and the back of the hips stay in place), and between two drawings the frames are optical-flow morphs, so folds and paws move instead of jumping.
 
 ![Nine of the 40 frames, from upright to the deepest bow](docs/puppet-frames.png)
 

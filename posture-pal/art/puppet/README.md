@@ -13,7 +13,7 @@ What is in this folder:
 | File | What it is |
 |---|---|
 | `legs.png`, `upper-1.png` ... `upper-5.png` | the parts of the grizzly, on one canvas, facing left |
-| `parts.json` | canvas size, knee point and (optional) jacket hem rows of the parts |
+| `parts.json` | canvas size, knee point and (optional) corrections per drawing: jacket hem rows, back of the hips |
 | `cut.swift` | cuts every figure out of a sprite sheet |
 | `prepare.swift` | turns cut-out figures into parts: one floor line, the same legs, the bodies above the knees |
 | `morph.swift` | computes the frames and `puppet.json` from the parts |
@@ -69,7 +69,7 @@ it a scale: `frame-06.png@0.95` (smaller) or `frame-06.png@w0.92` (narrower only
 
 This writes `legs.png`, `upper-1.png` ... and `parts.json` to `/tmp/bear/parts`.
 
-### 4. Optional: keep the jacket length steady
+### 4. Optional: keep the belt, jacket and hips steady
 
 The belt is found and held on one row automatically (a near-black band in the middle of the figure;
 without one, this step is skipped). If a drawing's jacket hangs further below the belt than in the others,
@@ -79,6 +79,16 @@ the belt seems to slide up or down during the bow. Measure the row where the jac
     { "canvas": [325, 498], "knee": [190.0, 405], "hems": [342, 332, 330, 332, 327] }
 
 The frames then keep the jacket's length below the belt the same throughout.
+
+A drawing can also put the back of the hips higher than the others (the grizzly's deepest drawing does,
+by about 25 pixels): in the bow it looks as if the figure throws its backside up. `"backs"` pushes the back
+of the hips of a drawing down, in pixels (strongest at the back edge, fading out toward the front, the
+knees and the shoulders):
+
+    { ..., "hems": [342, 332, 330, 332, 327], "backs": [0, 0, 0, 0, 22] }
+
+To see where to correct, compare the drawings side by side in an image editor, or look at `motion.png`
+(step 6): the belt and the jacket should stay at the same height from frame to frame.
 
 ### 5. Compute the frames
 
@@ -91,7 +101,8 @@ back the figure leans when standing tall.
 
 What happens: the head moves at an even pace along one smooth curve through the heads of your drawings.
 Every frame is a drawing bent at the knees until its head is on the curve (the knees, the belt and the
-jacket hem stay on their rows), and between two drawings the frames are optical-flow morphs (Apple Vision).
+jacket hem stay on their rows, the back of the hips where `"backs"` puts it), and between two drawings the
+frames are optical-flow morphs (Apple Vision).
 
 ### 6. Check and install
 
