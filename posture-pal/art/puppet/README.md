@@ -1,14 +1,108 @@
-# The puppet bear
+# The puppet bear, and how to put in your own
 
-Source parts for the Pal, cut from `../gemini-bow-sheet.png` (mirrored to face left):
+The Pal is drawn artwork, animated as a cut-out puppet. One pair of legs stays still, and the body above
+the knees comes from a series of frames, from upright to the deepest bow. The frames are computed from
+a handful of drawings, so the bow flows instead of jumping from picture to picture.
 
-- `legs.png`: the lower legs, the same in every pose.
-- `upper-1.png` ... `upper-5.png`: the body above the knees, from a slight bow to the deepest bow, all
-  placed on the same legs.
+![The parts: the legs, and five upper bodies from a slight to the deepest bow](../../docs/puppet-parts.png)
 
-`morph.swift` renders the 40 frames in `Resources/Bear` (`upper-00` ... `upper-39`): the head moves at an
-even pace along one curve through the drawings' head positions, each drawing is bent at the knees to put
-its head on the curve, and between two drawings the frames are optical-flow morphs (Apple Vision).
-The head positions and the curve are the same in `Sources/PosturePal/PalFigure.swift`; change both together.
+![Nine of the 40 frames the app plays, from upright to the deepest bow](../../docs/puppet-frames.png)
 
-    swiftc -O art/puppet/morph.swift -o /tmp/morph && /tmp/morph art/puppet Resources/Bear 40
+What is in this folder:
+
+| File | What it is |
+|---|---|
+| `legs.png`, `upper-1.png` ... `upper-5.png` | the parts of the grizzly, on one canvas, facing left |
+| `parts.json` | canvas size, knee point and (optional) jacket hem rows of the parts |
+| `cut.swift` | cuts every figure out of a sprite sheet |
+| `prepare.swift` | turns cut-out figures into parts: one floor line, the same legs, the bodies above the knees |
+| `morph.swift` | computes the frames and `puppet.json` from the parts |
+
+The app reads `Resources/Bear`: `legs.png`, `upper-00.png` ... `upper-39.png` and `puppet.json`. Nothing
+about the bear is in the code, so new art needs no code changes.
+
+## Your own figure, step by step
+
+Every command runs from the `posture-pal` folder. Compile a tool once with `swiftc -O`, for example
+`swiftc -O art/puppet/cut.swift -o /tmp/cut`.
+
+### 1. Get the drawings
+
+You need four to eight pictures of one figure, side view, from standing (or a slight bow) to a deep bow,
+the same size and style in every picture, on a plain background. Draw them, or ask an image model. The
+grizzly came from Gemini (`../gemini-bow-sheet.png`) with a prompt like this:
+
+> A sprite sheet of 8 frames of the same character bowing (a judo rei): [describe your character].
+> Side view, facing LEFT. Exactly the same size and proportions in every frame. The legs and feet stay
+> exactly the same in all frames, as if traced; only the body above the hips bends forward. The bend
+> increases evenly: 0, 4, 8, 13, 18, 23, 27 and 30 degrees; in frame 8 the back is clearly diagonal.
+> One image, 2048 x 2048 pixels, 2 rows of 4 equal cells, read left to right, top row first. The
+> figure stands in the same spot in every cell. Plain flat white background, no shadows on the floor,
+> no text, no numbers, no grid lines.
+
+Tips from making the grizzly:
+
+- Image models rarely keep the size and the legs exactly the same. That is fine: `prepare.swift` puts all
+  figures on the same legs, and the frames are bent and morphed afterwards.
+- Asking for a correction in the same conversation tends to return almost the same picture. For a real
+  redo, start a new conversation and attach only one frame you like as the character reference.
+- If the figure faces right, `cut.swift --mirror` flips it. Mind details that mirroring gets wrong, like a
+  judo jacket closing right over left.
+
+### 2. Cut the figures out
+
+    /tmp/cut my-sheet.png /tmp/bear/cut --mirror --rows 2
+
+This writes `frame-01.png`, `frame-02.png`, ... in reading order (top row first), each figure cut out
+with Apple's subject lifting and one pixel of edge removed. Look at them and pick the frames that make
+an even, deepening bow; drop the ones that are out of line.
+
+### 3. Make the parts
+
+    /tmp/prepare /tmp/bear/parts 0.18 /tmp/bear/cut/frame-02.png /tmp/bear/cut/frame-05.png ...
+
+The first frame you list gives the legs for all of them; list the frames from the least to the deepest
+bow. `0.18` is the knee height as a fraction of the first figure's height, measured from the floor: pick
+a height below the lowest point the hands (or paws) reach, where the clothing is plain, because that is
+where the upper bodies are joined to the legs. If one figure is drawn bigger or wider than the rest, give
+it a scale: `frame-06.png@0.95` (smaller) or `frame-06.png@w0.92` (narrower only).
+
+This writes `legs.png`, `upper-1.png` ... and `parts.json` to `/tmp/bear/parts`.
+
+### 4. Optional: keep the jacket length steady
+
+The belt is found and held on one row automatically (a near-black band in the middle of the figure;
+without one, this step is skipped). If a drawing's jacket hangs further below the belt than in the others,
+the belt seems to slide up or down during the bow. Measure the row where the jacket ends in each
+`upper-N.png` (in an image editor) and add them to `parts.json`:
+
+    { "canvas": [325, 498], "knee": [190.0, 405], "hems": [342, 332, 330, 332, 327] }
+
+The frames then keep the jacket's length below the belt the same throughout.
+
+### 5. Compute the frames
+
+    /tmp/morph /tmp/bear/parts Resources/Bear 40
+
+It prints the head and belt rows it found and writes `legs.png`, `upper-00.png` ... `upper-39.png` and
+`puppet.json` into `Resources/Bear` (remove the old files first if you use fewer frames). Options:
+`--upright 4.4` is how many degrees the first drawing swings back to stand upright, `--tall 6.8` how far
+back the figure leans when standing tall.
+
+What happens: the head moves at an even pace along one smooth curve through the heads of your drawings.
+Every frame is a drawing bent at the knees until its head is on the curve (the knees, the belt and the
+jacket hem stay on their rows), and between two drawings the frames are optical-flow morphs (Apple Vision).
+
+### 6. Check and install
+
+    swift build && PAL_STEPS=24 .build/debug/PosturePal --snapshot /tmp/check
+
+This writes the four key poses, `poses.png`, and `motion.png`: the figure at 25 angles side by side
+(`PAL_STEPS` + 1, default 13) and standing tall, to check the motion frame by frame. Copy `poses.png` to `docs/`. Then `./make_app.sh`
+installs the app. Focus Board shows the same figure: copy `Resources/Bear` to `../focus-board/Resources/Bear`.
+
+## The app icon
+
+The icon is a square crop of `../gemini-kamae.png`, set in `Sources/PosturePal/Icons.swift`
+(`AppIconView.crop`, in pixels of that picture). Put in your own picture, change the crop, and run
+`./make_icon.sh`: it renders `docs/app-icon.png` and rebuilds `Resources/AppIcon.icns`.

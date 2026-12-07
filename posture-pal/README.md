@@ -36,7 +36,19 @@ A headset that plays music can count as "microphone in use" on some devices; the
 
 ## Pictures and icons
 
-The bear is drawn artwork (made with Gemini, in `art/`), animated as a cut-out puppet: fixed legs and 40 upper-body frames from upright to the deepest bow, the in-betweens morphed with optical flow (`art/puppet/`, with how to rebuild them). `PosturePal --snapshot <folder>` renders the poses and the strip `poses.png` (copy it to `docs/`); `./make_icon.sh` renders the app icon and the menu-bar head and rebuilds `Resources/AppIcon.icns`.
+`PosturePal --snapshot <folder>` renders the poses and the strip `poses.png` (copy it to `docs/`); `./make_icon.sh` renders the app icon and the menu-bar head and rebuilds `Resources/AppIcon.icns`.
+
+## The bear, and making it your own
+
+The bear is drawn artwork (made with Gemini, in `art/`), animated as a cut-out puppet: one pair of legs that stays still, and the body above the knees in 40 frames from upright to the deepest bow.
+
+![The parts: the legs, and five upper bodies from a slight to the deepest bow](docs/puppet-parts.png)
+
+The frames are computed from those five drawings. The head moves at an even pace along one curve, each drawing is bent at the knees to follow it (knees, belt and jacket hem stay in place), and between two drawings the frames are optical-flow morphs, so folds and paws move instead of jumping.
+
+![Nine of the 40 frames, from upright to the deepest bow](docs/puppet-frames.png)
+
+To put in your own figure (a different animal, a person, another outfit): get four to eight drawings of it bowing, side view, then cut, prepare and compute the frames with the three small tools in `art/puppet/`. The app reads everything about the figure from `Resources/Bear`, so no code changes are needed. [art/puppet/README.md](art/puppet/README.md) has the steps, the prompt that made the grizzly, and how to change the app icon.
 
 ## Licence
 

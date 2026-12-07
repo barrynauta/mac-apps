@@ -1,28 +1,46 @@
+// morph.swift <partsdir> <outdir> [frames] [--upright degrees] [--tall degrees]
+//
+// Renders the Pal's bow from puppet parts: <partsdir> holds legs.png, upper-1.png ... upper-N.png (the
+// body above the knees, from a slight bow to the deepest bow, facing left, all on one canvas) and
+// parts.json ({"canvas": [w, h], "knee": [x, y]}, optionally "hems": [row per drawing], see below), as
+// written by prepare.swift. Writes to <outdir>: legs.png, upper-00.png ... (default 40 frames, from
+// upright to the deepest bow) and puppet.json, which PalFigure reads. Copy <outdir> to Resources/Bear.
+//
+// How a frame is made:
+// - The head of each drawing (centroid of its top 14%) is a point on the head's path. Upright is drawing 1
+//   swung back around the knee by --upright degrees (default 4.4), at the same distance from the knee;
+//   standing tall is --tall degrees back (default 6.8) and 1% further away. The path is a Catmull-Rom curve
+//   through upright and the drawings' heads; frame i has its head at point i/(frames-1) of the curve's length,
+//   so the head moves at an even pace.
+// - Each drawing is bent to put its head on that point: a shear proportional to the height above the knee
+//   line, and a vertical stretch that keeps the knee line still and puts fixed body parts on fixed rows:
+//   the belt (found automatically: the top edge of near-black, near-neutral pixels; skipped when a drawing
+//   has none) and, if parts.json lists "hems", the bottom edge of the jacket, so neither seems to slide
+//   when one drawing hands over to the next.
+// - Between two drawings, both are bent to the same head point and morphed with optical flow (Apple
+//   Vision): each is warped part of the way toward the other and the two are blended, so details move
+//   instead of dissolving.
 import AppKit
 import Vision
 import ImageIO
 import UniformTypeIdentifiers
 
-// morph.swift <partsdir> <outdir> <N>  (from posture-pal: swiftc -O art/puppet/morph.swift -o /tmp/morph && /tmp/morph art/puppet Resources/Bear 40)
-// render N upper-body frames from upright (0) to the deepest bow (N-1).
-// Frame i has its head at point i/(N-1) of the head path (the same Catmull-Rom curve as PalFigure). Between
-// two drawings both are bent to that head point, then morphed with optical flow: each is warped part of
-// the way toward the other and the two are blended, so details move instead of dissolving.
-// The belt is a second fixed point: Gemini drew it at slightly different heights, so each drawing is also
-// stretched between the knees and the belt and between the belt and the head until its belt sits where
-// drawing 1 has it; otherwise the belt jumps where one drawing hands over to the next.
-let a = CommandLine.arguments
-let parts = URL(fileURLWithPath: a[1]), out = URL(fileURLWithPath: a[2]), N = Int(a[3])!
-let W = 325, H = 498
-let kneeY = 405.0
-let heads: [CGPoint] = [CGPoint(x: 122.5, y: 82.4), CGPoint(x: 117.7, y: 87.1), CGPoint(x: 115.0, y: 97.2),
-                        CGPoint(x: 118.0, y: 114.0), CGPoint(x: 122.8, y: 124.2)]
-let upright = CGPoint(x: 147.6, y: 78.2)   // drawing 1 swung back at the knees, same length
+let args = CommandLine.arguments
+guard args.count >= 3 else { print("usage: morph <partsdir> <outdir> [frames] [--upright deg] [--tall deg]"); exit(1) }
+let parts = URL(fileURLWithPath: args[1]), out = URL(fileURLWithPath: args[2])
+let N = args.count > 3 && !args[3].hasPrefix("--") ? Int(args[3])! : 40
+func option(_ name: String, _ def: Double) -> Double { args.firstIndex(of: name).map { Double(args[$0 + 1])! } ?? def }
+let uprightBack = option("--upright", 4.4), tallBack = option("--tall", 6.8)
+
+struct Parts: Decodable { var canvas: [Int]; var knee: [Double]; var hems: [Double]? }
+let spec = try! JSONDecoder().decode(Parts.self, from: Data(contentsOf: parts.appendingPathComponent("parts.json")))
+let W = spec.canvas[0], H = spec.canvas[1]
+let kneeX = spec.knee[0], kneeY = spec.knee[1]
 let cs = CGColorSpace(name: CGColorSpace.sRGB)!
 
 typealias Img = [Float]   // premultiplied RGBA, 0...1, row 0 = top
-func load(_ name: String) -> Img {
-    let s = CGImageSourceCreateWithURL(parts.appendingPathComponent(name) as CFURL, nil)!, im = CGImageSourceCreateImageAtIndex(s, 0, nil)!
+func load(_ url: URL) -> Img {
+    let s = CGImageSourceCreateWithURL(url as CFURL, nil)!, im = CGImageSourceCreateImageAtIndex(s, 0, nil)!
     var px = [UInt8](repeating: 0, count: W * H * 4)
     px.withUnsafeMutableBytes { b in
         CGContext(data: b.baseAddress, width: W, height: H, bitsPerComponent: 8, bytesPerRow: W * 4, space: cs,
@@ -45,6 +63,10 @@ func cg(_ img: Img, grey: Bool) -> CGImage {
                   bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!.makeImage()!
     }
 }
+func save(_ img: Img, _ name: String) {
+    let d = CGImageDestinationCreateWithURL(out.appendingPathComponent(name) as CFURL, UTType.png.identifier as CFString, 1, nil)!
+    CGImageDestinationAddImage(d, cg(img, grey: false), nil); CGImageDestinationFinalize(d)
+}
 @inline(__always) func sample(_ img: Img, _ x: Double, _ y: Double, _ o: inout [Float], _ at: Int, _ wgt: Float) {
     let x0 = Int(floor(x)), y0 = Int(floor(y)); let fx = Float(x - Double(x0)), fy = Float(y - Double(y0))
     for (dx, dy, ww) in [(0, 0, (1 - fx) * (1 - fy)), (1, 0, fx * (1 - fy)), (0, 1, (1 - fx) * fy), (1, 1, fx * fy)] {
@@ -54,9 +76,20 @@ func cg(_ img: Img, grey: Bool) -> CGImage {
         for k in 0..<4 { o[at + k] += img[j + k] * ww * wgt }
     }
 }
-/// The belt's top edge in a drawing: for every column, the first row between 240 and 330 that starts a run
-/// of 3 near-black, near-neutral pixels (the belt; fur is brown, the gi white); the median over the columns.
-func beltTop(_ img: Img) -> Double {
+
+// MARK: measuring the drawings
+
+func opaque(_ img: Img, _ x: Int, _ y: Int) -> Bool { img[(y * W + x) * 4 + 3] > 0.5 }
+/// centroid of the top 14% of the figure
+func head(of img: Img) -> CGPoint {
+    var top = 0; while top < H && !(0..<W).contains(where: { opaque(img, $0, top) }) { top += 1 }
+    var sx = 0.0, sy = 0.0, n = 0.0
+    for y in top..<min(H, top + Int(Double(H) * 0.14)) { for x in 0..<W where opaque(img, x, y) { sx += Double(x); sy += Double(y); n += 1 } }
+    return CGPoint(x: sx / n, y: sy / n)
+}
+/// top edge of the belt: for every column, the first row between 45% and 70% of the canvas height that
+/// starts a run of 3 near-black, near-neutral pixels; the median over the columns (nil: no belt)
+func beltTop(_ img: Img) -> Double? {
     func dark(_ x: Int, _ y: Int) -> Bool {
         let i = y * W + x, r = img[i * 4], g = img[i * 4 + 1], b = img[i * 4 + 2], al = img[i * 4 + 3]
         guard al > 0.8 else { return false }
@@ -64,28 +97,69 @@ func beltTop(_ img: Img) -> Double {
         return mx < 0.28 && mx - mn < 0.06
     }
     var tops: [Int] = []
-    for x in 0..<W { if let y = (240..<330).first(where: { dark(x, $0) && dark(x, $0 + 1) && dark(x, $0 + 2) }) { tops.append(y) } }
+    for x in 0..<W { if let y = (Int(Double(H) * 0.45)..<Int(Double(H) * 0.7)).first(where: { dark(x, $0) && dark(x, $0 + 1) && dark(x, $0 + 2) }) { tops.append(y) } }
+    guard tops.count >= 20 else { return nil }
     tops.sort()
-    return tops.isEmpty ? 0 : Double(tops[tops.count / 2])
+    return Double(tops[tops.count / 2])
 }
-let beltRef = 285.0   // a row on drawing 1's belt: the belt stays on this row in every frame
 
-/// Bend a drawing so its head moves from `h` to `t` and its belt from `b` to beltRef, keeping the knee line
-/// still: piecewise vertical stretch (knee to belt, belt to head) and a shear proportional to the height
-/// above the knees (the same idea as PalFigure.bend, which only moves the head).
-func bend(_ img: Img, _ h: CGPoint, _ t: CGPoint, belt b: Double) -> Img {
+let legs = load(parts.appendingPathComponent("legs.png"))
+var uppers: [Img] = []
+while FileManager.default.fileExists(atPath: parts.appendingPathComponent("upper-\(uppers.count + 1).png").path) {
+    uppers.append(load(parts.appendingPathComponent("upper-\(uppers.count + 1).png")))
+}
+guard uppers.count >= 2 else { print("need upper-1.png and upper-2.png at least"); exit(1) }
+let heads = uppers.map(head(of:))
+
+/// A point at `angle` degrees forward of vertical, `length` from the knee.
+func fromKnee(_ angle: Double, _ length: Double) -> CGPoint {
+    let r = angle * .pi / 180
+    return CGPoint(x: kneeX - length * sin(r), y: kneeY - length * cos(r))
+}
+let len1 = hypot(heads[0].x - kneeX, heads[0].y - kneeY)
+let angle1 = atan2(kneeX - heads[0].x, kneeY - heads[0].y) * 180 / .pi
+let upright = fromKnee(angle1 - uprightBack, len1)
+let standTall = fromKnee(angle1 - tallBack, len1 * 1.01)
+
+// The fixed rows: knee, then the hem and the belt if known (from low to high); the head comes last and
+// differs per frame. The belt goes to the drawings' average row, the hem to the average distance below it.
+let tops = uppers.map(beltTop)
+let beltRows: [Double]? = tops.contains(where: { $0 == nil }) ? nil : tops.map { $0! }
+let beltTarget = beltRows.map { $0.reduce(0, +) / Double($0.count) }
+var hemTarget: Double? = nil
+if let hems = spec.hems, let belts = beltRows, let bt = beltTarget, hems.count == uppers.count {
+    let below = zip(hems, belts).map { $0 - $1 }
+    hemTarget = bt + below.reduce(0, +) / Double(below.count)
+}
+print("heads:", heads.map { String(format: "(%.1f, %.1f)", $0.x, $0.y) }.joined(separator: " "))
+print("belt rows:", beltRows.map { $0.map { String(Int($0)) }.joined(separator: " ") } ?? "none found, not anchored",
+      beltTarget.map { String(format: "-> %.1f", $0) } ?? "")
+if let ht = hemTarget { print("hem rows:", spec.hems!.map { String(Int($0)) }.joined(separator: " "), String(format: "-> %.1f", ht)) }
+
+/// Bend drawing k so its head lands on `t`: piecewise-linear vertical mapping through the anchors
+/// (inverse: frame row -> drawing row) and a shear proportional to the height above the knee line.
+func bend(_ k: Int, to t: CGPoint) -> Img {
+    let img = uppers[k], h = heads[k]
+    var src: [Double] = [kneeY], dst: [Double] = [kneeY]
+    if let ht = hemTarget { src.append(spec.hems![k]); dst.append(ht) }
+    if let bt = beltTarget { src.append(beltRows![k]); dst.append(bt) }
+    src.append(Double(h.y)); dst.append(Double(t.y))
+    func sourceRow(_ y: Double) -> Double {
+        // dst runs from the knee (largest row) up to the head (smallest); extrapolate past either end
+        var i = 0
+        while i < dst.count - 2 && y < dst[i + 1] { i += 1 }
+        return src[i] + (y - dst[i]) * (src[i + 1] - src[i]) / (dst[i + 1] - dst[i])
+    }
     let dx = Double(t.x - h.x), l = kneeY - Double(h.y)
     var o = Img(repeating: 0, count: W * H * 4)
-    for y in 0..<H { for x in 0..<W {
-        let yy = Double(y)
-        let sy = yy >= beltRef
-            ? kneeY - (kneeY - yy) * (kneeY - b) / (kneeY - beltRef)
-            : b - (beltRef - yy) * (b - Double(h.y)) / (beltRef - Double(t.y))
-        let sx = Double(x) - dx * (kneeY - sy) / l
-        sample(img, sx, sy, &o, (y * W + x) * 4, 1)
-    } }
+    for y in 0..<H {
+        let sy = sourceRow(Double(y))
+        let shift = dx * (kneeY - sy) / l
+        for x in 0..<W { sample(img, Double(x) - shift, sy, &o, (y * W + x) * 4, 1) }
+    }
     return o
 }
+/// optical flow from the first picture to the second, x right, y down, one vector per pixel
 func flow(_ from: Img, _ to: Img) -> [Float] {
     let req = VNGenerateOpticalFlowRequest(targetedCGImage: cg(to, grey: true), options: [:])
     req.computationAccuracy = .veryHigh
@@ -111,7 +185,8 @@ func morph(_ A: Img, _ B: Img, _ t: Double) -> Img {
     return o
 }
 
-// the head path, as in PalFigure
+// MARK: the head's path
+
 let nodes = [upright] + heads
 var pts: [CGPoint] = []
 for i in 0..<(nodes.count - 1) {
@@ -129,27 +204,44 @@ var len = [0.0]
 for i in 1..<pts.count { len.append(len[i - 1] + hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y)) }
 let path = pts.indices.map { (pts[$0], len[$0] / len.last!) }
 let nodeAt = nodes.indices.map { path[min($0 * 40, path.count - 1)].1 }
-func head(_ f: Double) -> CGPoint {
+func pathPoint(_ f: Double) -> CGPoint {
     guard let i = path.firstIndex(where: { $0.1 >= f }), i > 0 else { return path[0].0 }
     let (p, a) = path[i - 1], (q, b) = path[i]; let t = b > a ? (f - a) / (b - a) : 0
     return CGPoint(x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t)
 }
 
-let uppers = (1...5).map { load("upper-\($0).png") }
-let tops = uppers.map(beltTop)
-let belts = tops.map { beltRef + $0 - tops[0] }   // the belt row in each drawing, drawing 1's on beltRef
-print("belt top edges:", tops)
+// MARK: render
+
 try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
+save(legs, "legs.png")
+var frameHeads: [CGPoint] = []
 for i in 0..<N {
-    let f = Double(i) / Double(N - 1), h = head(f)
+    let f = Double(i) / Double(N - 1), h = pathPoint(f)
     let k = min(nodeAt.lastIndex(where: { $0 <= f }) ?? 0, nodes.count - 2)
     let t = (f - nodeAt[k]) / (nodeAt[k + 1] - nodeAt[k])
-    let img: Img
-    let a = k == 0 ? 0 : k - 1, b = k
-    if k == 0 || t < 0.001 { img = bend(uppers[a], heads[a], h, belt: belts[a]) }
-    else if t > 0.999 { img = bend(uppers[b], heads[b], h, belt: belts[b]) }
-    else { img = morph(bend(uppers[a], heads[a], h, belt: belts[a]), bend(uppers[b], heads[b], h, belt: belts[b]), t) }
-    let d = CGImageDestinationCreateWithURL(out.appendingPathComponent(String(format: "upper-%02d.png", i)) as CFURL, UTType.png.identifier as CFString, 1, nil)!
-    CGImageDestinationAddImage(d, cg(img, grey: false), nil); CGImageDestinationFinalize(d)
-    print(String(format: "frame %02d  f %.3f  segment %d  t %.2f  head %.1f %.1f", i, f, k, t, h.x, h.y))
+    // segment k runs from node k to node k + 1; node 0 (upright) and node 1 are both drawing 0
+    let a = max(k - 1, 0), b = k
+    let img = (a == b || t < 0.001) ? bend(a, to: h) : t > 0.999 ? bend(b, to: h) : morph(bend(a, to: h), bend(b, to: h), t)
+    save(img, String(format: "upper-%02d.png", i))
+    frameHeads.append(h)
 }
+
+// MARK: puppet.json for PalFigure
+
+// the shadow: under both feet (bottom 10% of the legs), its centre line a little above the lowest pixel
+var bottom = H - 1; while bottom > 0 && !(0..<W).contains(where: { opaque(legs, $0, bottom) }) { bottom -= 1 }
+var fl = W, fr = 0
+for y in (bottom - H / 10)...bottom { for x in 0..<W where opaque(legs, x, y) { fl = min(fl, x); fr = max(fr, x) } }
+func pt(_ p: CGPoint) -> String { String(format: "[%.1f, %.1f]", p.x, p.y) }
+let json = """
+{
+  "canvas": [\(W), \(H)],
+  "knee": [\(kneeX), \(kneeY)],
+  "feet": { "x": \(Double(fl + fr) / 2), "width": \(fr - fl), "floor": \(bottom - 5) },
+  "standTall": \(pt(standTall)),
+  "heads": [\(frameHeads.map(pt).joined(separator: ", "))]
+}
+
+"""
+try! json.write(to: out.appendingPathComponent("puppet.json"), atomically: true, encoding: .utf8)
+print("wrote legs.png, upper-00 ... upper-\(String(format: "%02d", N - 1)).png and puppet.json to \(out.path)")
