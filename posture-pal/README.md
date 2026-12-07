@@ -34,7 +34,7 @@ A headset that plays music can count as "microphone in use" on some devices; the
 
 ## Pictures and icons
 
-Everything is drawn in code. `PosturePal --snapshot <folder>` renders the poses and the strip `poses.png` (copy it to `docs/`); `./make_icon.sh` renders the app icon and the menu-bar head and rebuilds `Resources/AppIcon.icns`.
+The bear is drawn artwork (made with Gemini, in `art/`), animated as a cut-out puppet: fixed legs and 40 upper-body frames from upright to the deepest bow, the in-betweens morphed with optical flow (`art/puppet/`, with how to rebuild them). `PosturePal --snapshot <folder>` renders the poses and the strip `poses.png` (copy it to `docs/`); `./make_icon.sh` renders the app icon and the menu-bar head and rebuilds `Resources/AppIcon.icns`.
 
 ## Licence
 

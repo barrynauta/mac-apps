@@ -62,29 +62,31 @@ enum MenuIcon {
     }
 }
 
-// MARK: - App icon: the Pal on a rounded square
+// MARK: - App icon: the bear's head and shoulders in the forest, on a rounded square
 
-/// 1024 x 1024 canvas with the 824-point rounded square of the macOS icon grid.
+/// 1024 x 1024 canvas with the 824-point rounded square of the macOS icon grid. The picture is a
+/// square crop of art/gemini-kamae.png (only used by make_icon.sh, from the build folder).
 struct AppIconView: View {
     private let corner: CGFloat = 185
-    private let figureScale: CGFloat = 4.5
+    static let crop = CGRect(x: 520, y: 10, width: 400, height: 400)
+
+    private var picture: NSImage {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appendingPathComponent("../../art/gemini-kamae.png").standardizedFileURL
+        guard let img = NSImage(contentsOf: url),
+              let cg = img.cgImage(forProposedRect: nil, context: nil, hints: nil),
+              let part = cg.cropping(to: Self.crop) else { return NSImage() }
+        return NSImage(cgImage: part, size: NSSize(width: part.width, height: part.height))
+    }
 
     var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: corner, style: .continuous)
-                .fill(LinearGradient(
-                    colors: [Color(red: 0.55, green: 0.83, blue: 0.82), Color(red: 0.18, green: 0.45, blue: 0.62)],
-                    startPoint: .top, endPoint: .bottom))
-            PalFigure()
-                .scaleEffect(figureScale)
-                .frame(width: 140 * figureScale, height: 210 * figureScale)
-                .offset(x: 27, y: 201)
-                .frame(width: 824, height: 824)
-                .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
-        }
-        .frame(width: 824, height: 824)
-        .shadow(color: .black.opacity(0.3), radius: 14, y: 8)
-        .frame(width: 1024, height: 1024)
+        Image(nsImage: picture)
+            .resizable()
+            .interpolation(.high)
+            .frame(width: 824, height: 824)
+            .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
+            .shadow(color: .black.opacity(0.3), radius: 14, y: 8)
+            .frame(width: 1024, height: 1024)
     }
 }
 

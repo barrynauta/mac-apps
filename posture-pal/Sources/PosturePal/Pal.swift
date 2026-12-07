@@ -21,14 +21,14 @@ final class PalModel: ObservableObject {
 
     init(line: String = PalModel.lines.randomElement()!) { self.line = line }
 
-    /// The whole visit, about 8.5 seconds. Returns early when the task is cancelled.
+    /// The whole visit, about 9 seconds. Returns early when the task is cancelled.
     func play() async {
         withAnimation(.spring(response: 0.55, dampingFraction: 0.8)) { visible = true }
         guard await pause(0.8) else { return }
-        withAnimation(.easeInOut(duration: 0.7)) { bow = 32 }
-        guard await pause(1.3) else { return }
-        withAnimation(.easeInOut(duration: 0.6)) { bow = 0 }
-        guard await pause(0.6) else { return }
+        withAnimation(.easeInOut(duration: 1.0)) { bow = 32 }
+        guard await pause(1.6) else { return }
+        withAnimation(.easeInOut(duration: 0.9)) { bow = 0 }
+        guard await pause(0.9) else { return }
         withAnimation(.spring(response: 0.45, dampingFraction: 0.45)) { tall = 1.04; bubble = true }
         guard await pause(4.4) else { return }
         await leave()
@@ -173,7 +173,7 @@ enum Snapshot {
         try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         let poses: [(String, Double, CGFloat, Bool)] = [
             ("1-arrive", 0, 1, false),
-            ("2-half-bow", 15, 1, false),
+            ("2-half-bow", 19.2, 1, false),   // exactly on a drawing, no crossfade in the still
             ("3-bow", 32, 1, false),
             ("4-stand-tall", 0, 1.04, true),
         ]
@@ -201,6 +201,17 @@ enum Snapshot {
         if let image = renderer.nsImage, let tiff = image.tiffRepresentation,
            let rep = NSBitmapImageRep(data: tiff), let png = rep.representation(using: .png, properties: [:]) {
             try? png.write(to: url.appendingPathComponent("poses.png"))
+        }
+        // for checking the motion: the figure alone at 13 bow angles (PAL_STEPS + 1), then standing tall
+        let n = Int(ProcessInfo.processInfo.environment["PAL_STEPS"] ?? "") ?? 12
+        let steps: [(Double, CGFloat)] = (0...n).map { (Double($0) * 32 / Double(n), 1) } + [(0, 1.02), (0, 1.04)]
+        let motion = HStack(spacing: 0) { ForEach(steps.indices, id: \.self) { PalFigure(bow: steps[$0].0, tall: steps[$0].1) } }
+            .background(Color(white: 0.93))
+        let mr = ImageRenderer(content: motion)
+        mr.scale = 2
+        if let image = mr.nsImage, let tiff = image.tiffRepresentation,
+           let rep = NSBitmapImageRep(data: tiff), let png = rep.representation(using: .png, properties: [:]) {
+            try? png.write(to: url.appendingPathComponent("motion.png"))
         }
     }
 }
