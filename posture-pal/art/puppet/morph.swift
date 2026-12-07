@@ -14,7 +14,7 @@ let W = 325, H = 498
 let kneeY = 405.0
 let heads: [CGPoint] = [CGPoint(x: 122.5, y: 82.4), CGPoint(x: 117.7, y: 87.1), CGPoint(x: 115.0, y: 97.2),
                         CGPoint(x: 118.0, y: 114.0), CGPoint(x: 122.8, y: 124.2)]
-let upright = CGPoint(x: 146, y: 66)
+let upright = CGPoint(x: 147.6, y: 78.2)   // drawing 1 swung back at the knees, same length
 let cs = CGColorSpace(name: CGColorSpace.sRGB)!
 
 typealias Img = [Float]   // premultiplied RGBA, 0...1, row 0 = top
