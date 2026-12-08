@@ -8,6 +8,8 @@ A tiny macOS menu-bar app. Every 20 minutes of real work at your Mac, a grizzly 
 
 ![Arrive, bow, stand tall](docs/poses.png)
 
+Also part of [Focus Board](../focus-board/): with `"posture": true` in its config, Focus Board does the same nudges, so you need only one app.
+
 ## What it does
 
 - Counts only **active** time: lock the screen, let the Mac sleep or step away for two minutes, and the count starts again.
