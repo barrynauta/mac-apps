@@ -4,7 +4,7 @@ The Pal is drawn artwork, animated as a cut-out puppet. One pair of legs stays s
 the knees comes from a series of frames, from upright to the deepest bow. The frames are computed from
 a handful of drawings, so the bow flows instead of jumping from picture to picture.
 
-![The parts: the legs, and five upper bodies from a slight to the deepest bow](../../docs/puppet-parts.png)
+![The parts: the legs, and six upper bodies from standing straight to the deepest bow](../../docs/puppet-parts.png)
 
 ![Nine of the 40 frames the app plays, from upright to the deepest bow](../../docs/puppet-frames.png)
 
@@ -12,7 +12,7 @@ What is in this folder:
 
 | File | What it is |
 |---|---|
-| `legs.png`, `upper-1.png` ... `upper-5.png` | the parts of the grizzly, on one canvas, facing left |
+| `legs.png`, `upper-1.png` ... `upper-6.png` | the parts of the grizzly, on one canvas, facing left: `upper-1` is the straight stand (from `../gemini-poses-sheet.png`, bottom right), 2 to 6 the bow |
 | `parts.json` | canvas size, knee point and (optional) corrections per drawing: jacket hem rows, back of the hips |
 | `cut.swift` | cuts every figure out of a sprite sheet |
 | `prepare.swift` | turns cut-out figures into parts: one floor line, the same legs, the bodies above the knees |
@@ -97,7 +97,9 @@ To see where to correct, compare the drawings side by side in an image editor, o
 It prints the head and belt rows it found and writes `legs.png`, `upper-00.png` ... `upper-39.png` and
 `puppet.json` into `Resources/Bear` (remove the old files first if you use fewer frames). Options:
 `--upright 4.4` is how many degrees the first drawing swings back to stand upright, `--tall 6.8` how far
-back the figure leans when standing tall.
+back the figure leans when standing tall. The grizzly's first drawing already stands straight, so it runs with
+`--upright 0 --tall 2`. Choose the first drawing with care: a figure that slouches in it slouches at rest
+and when standing tall, because those poses are made from it.
 
 What happens: the head moves at an even pace along one smooth curve through the heads of your drawings.
 Every frame is a drawing bent at the knees until its head is on the curve (the knees, the belt and the
