@@ -28,7 +28,7 @@ cd posture-pal
 open ~/Applications/PosturePal.app
 ```
 
-The app is ad-hoc signed by the build script, so it runs on the Mac that built it.
+The build script signs the app with a local code-signing certificate when you have one (`SIGN_IDENTITY`, see Focus Board's [Build](../focus-board/README.md#build) section for how to make one), and ad hoc otherwise. Either way it runs on the Mac that built it.
 
 ## Privacy
 
