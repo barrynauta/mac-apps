@@ -4,7 +4,7 @@ The Pal is drawn artwork, animated as a cut-out puppet. One pair of legs stays s
 the knees comes from a series of frames, from upright to the deepest bow. The frames are computed from
 a handful of drawings, so the bow flows instead of jumping from picture to picture.
 
-![The parts: the legs, and six upper bodies from standing straight to the deepest bow](../../docs/puppet-parts.png)
+![The parts: the legs, and seven upper bodies from standing straight to the deepest bow](../../docs/puppet-parts.png)
 
 ![Nine of the 40 frames the app plays, from upright to the deepest bow](../../docs/puppet-frames.png)
 
@@ -12,7 +12,7 @@ What is in this folder:
 
 | File | What it is |
 |---|---|
-| `legs.png`, `upper-1.png` ... `upper-6.png` | the parts of the grizzly, on one canvas, facing left: `upper-1` is the straight stand (from `../gemini-poses-sheet.png`, bottom right), 2 to 6 the bow |
+| `legs.png`, `upper-1.png` ... `upper-7.png` | the parts of the grizzly, on one canvas, facing left: frames 1, 2, 3, 4, 6, 7 and 9 of `../gemini-bow-sheet-straight.png`, from standing straight to the deepest bow (2 to 7 widened a little at the knee to meet the legs) |
 | `parts.json` | canvas size, knee point and (optional) corrections per drawing: jacket hem rows, back of the hips |
 | `cut.swift` | cuts every figure out of a sprite sheet |
 | `prepare.swift` | turns cut-out figures into parts: one floor line, the same legs, the bodies above the knees |
@@ -30,15 +30,25 @@ Every command runs from the `posture-pal` folder. Compile a tool once with `swif
 
 You need four to eight pictures of one figure, side view, from standing (or a slight bow) to a deep bow,
 the same size and style in every picture, on a plain background. Draw them, or ask an image model. The
-grizzly came from Gemini (`../gemini-bow-sheet.png`) with a prompt like this:
+grizzly came from Gemini (`../gemini-bow-sheet-straight.png`): a new conversation, one picture of the bear
+standing straight attached as the reference, and this prompt (asking for 16 frames gave a 4 x 4 sheet
+that bows down in frames 1 to 9 and comes back up in 10 to 16):
 
-> A sprite sheet of 8 frames of the same character bowing (a judo rei): [describe your character].
-> Side view, facing LEFT. Exactly the same size and proportions in every frame. The legs and feet stay
-> exactly the same in all frames, as if traced; only the body above the hips bends forward. The bend
-> increases evenly: 0, 4, 8, 13, 18, 23, 27 and 30 degrees; in frame 8 the back is clearly diagonal.
-> One image, 2048 x 2048 pixels, 2 rows of 4 equal cells, read left to right, top row first. The
-> figure stands in the same spot in every cell. Plain flat white background, no shadows on the floor,
-> no text, no numbers, no grid lines.
+> Use the attached [character] as the character reference: same character, same clothes, same style,
+> same proportions. Make a sprite sheet of 8 frames of it performing a standing judo bow (ritsu-rei).
+> Side view, facing LEFT. Exactly the same size and proportions in every frame. The bow is done
+> correctly: it bends only at the hips. The back stays STRAIGHT and flat from the hips to the back of the
+> head, like a plank: no rounded upper back, no hunched shoulders. The neck stays in line with the spine,
+> the chin does not poke forward, the eyes look at the floor a little ahead of the feet. The arms hang
+> naturally and the hands slide down the front of the thighs. Frame 1 stands perfectly upright: ear above
+> shoulder, shoulder above hip, hip above ankle, chest open. The bend increases evenly: 0, 4, 8, 13, 18,
+> 23, 27 and 30 degrees from vertical. The legs and feet stay exactly the same in all frames, as if
+> traced; only the body above the hips tilts forward. The figure stands in the same spot in every cell.
+> One image, 2048 x 2048 pixels, 2 rows of 4 equal cells, read left to right, top row first. Plain flat
+> white background, no floor shadows, no text, no numbers, no grid lines.
+
+Ask for the straight back explicitly: the first grizzly sheet (`../gemini-bow-sheet.png`) had a rounded
+back and a forward head, and the Pal slouched even when standing still.
 
 Tips from making the grizzly:
 

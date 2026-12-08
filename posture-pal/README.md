@@ -44,9 +44,9 @@ A headset that plays music can count as "microphone in use" on some devices; the
 
 The bear is drawn artwork (made with Gemini, in `art/`), animated as a cut-out puppet: one pair of legs that stays still, and the body above the knees in 40 frames from upright to the deepest bow.
 
-![The parts: the legs, and six upper bodies from standing straight to the deepest bow](docs/puppet-parts.png)
+![The parts: the legs, and seven upper bodies from standing straight to the deepest bow](docs/puppet-parts.png)
 
-The frames are computed from those six drawings. The first one stands straight (ear over shoulder over hip), so the Pal does not slouch before it bows. The head moves at an even pace along one curve, each drawing is bent at the knees to follow it (knees, belt, jacket hem and the back of the hips stay in place), and between two drawings the frames are optical-flow morphs, so folds and paws move instead of jumping.
+The frames are computed from those seven drawings. The first one stands straight (ear over shoulder over hip) and the bow keeps the back straight, bending only at the hips, as a proper rei does. The head moves at an even pace along one curve, each drawing is bent at the knees to follow it (knees, belt, jacket hem and the back of the hips stay in place), and between two drawings the frames are optical-flow morphs, so folds and paws move instead of jumping.
 
 ![Nine of the 40 frames, from upright to the deepest bow](docs/puppet-frames.png)
 
