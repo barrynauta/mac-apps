@@ -122,7 +122,8 @@ frames are optical-flow morphs (Apple Vision).
 
 This writes the four key poses, `poses.png`, and `motion.png`: the figure at 25 angles side by side
 (`PAL_STEPS` + 1, default 13) and standing tall, to check the motion frame by frame. Copy `poses.png` to `docs/`. Then `./make_app.sh`
-installs the app. Focus Board shows the same figure: copy `Resources/Bear` to `../focus-board/Resources/Bear`.
+installs the app. To watch one whole visit on screen (arrive, bow, stand tall, leave) without waiting 20
+minutes: `.build/debug/PosturePal --show`. Focus Board shows the same figure: copy `Resources/Bear` to `../focus-board/Resources/Bear`.
 
 ## The app icon
 

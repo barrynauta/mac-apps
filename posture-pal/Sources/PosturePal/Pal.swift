@@ -59,6 +59,13 @@ final class PalPresenter {
     private var panel: NSPanel?
     private var visit: Task<Void, Never>?
     private(set) var isShowing = false
+    private static var keep: PalPresenter?
+
+    /// One visit, then quit (`--show`).
+    static func once() {
+        let p = PalPresenter(); keep = p; p.show()
+        Task { try? await Task.sleep(for: .seconds(11)); exit(0) }
+    }
 
     func show() {
         guard !isShowing else { return }

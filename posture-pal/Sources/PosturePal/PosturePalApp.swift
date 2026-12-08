@@ -28,6 +28,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             exit(0)
         }
         NSApp.setActivationPolicy(.accessory)
+        if args.contains("--show") {
+            // one visit, then quit: for checking the animation (see README)
+            MainActor.assumeIsolated { PalPresenter.once() }
+            return
+        }
         MainActor.assumeIsolated { AppState.shared.start() }
     }
 }
