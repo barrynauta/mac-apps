@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import Pal
 
 /// Counts active minutes at the Mac and shows the Pal when the interval is reached.
 /// Locking the screen, sleeping or being idle for two minutes starts the count again.
@@ -14,6 +15,10 @@ final class AppState: ObservableObject {
             activeSeconds = 0
         }
     }
+    /// Who steps in: the bear or the panda (menu "Character").
+    @Published var character: PalCharacter {
+        didSet { UserDefaults.standard.set(character.rawValue, forKey: "character"); presenter.character = character }
+    }
     @Published private(set) var activeSeconds: TimeInterval = 0
     @Published private(set) var snoozedUntil: Date?
     @Published private(set) var waitingForCall = false
@@ -22,11 +27,13 @@ final class AppState: ObservableObject {
     private var timer: Timer?
     private let tick: TimeInterval = 5
     private let idleReset: TimeInterval = 120
-    private let presenter = PalPresenter()
+    private let presenter = PalPresenter.shared
 
     init() {
         let saved = UserDefaults.standard.integer(forKey: "intervalMinutes")
         intervalMinutes = saved > 0 ? saved : 20
+        character = PalCharacter(setting: UserDefaults.standard.string(forKey: "character"))
+        presenter.character = character
     }
 
     var isSnoozed: Bool {
@@ -82,12 +89,12 @@ final class AppState: ObservableObject {
         }
         waitingForCall = false
         activeSeconds = 0
-        presenter.show()
+        presenter.show(line: PalModel.postureLines.randomElement()!)
     }
 
     func showNow() {
         activeSeconds = 0
-        presenter.show()
+        presenter.show(line: PalModel.postureLines.randomElement()!)
     }
 
     func snooze(hours: Double) {
