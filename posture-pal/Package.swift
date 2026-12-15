@@ -4,7 +4,8 @@ import PackageDescription
 let package = Package(
     name: "PosturePal",
     platforms: [.macOS(.v14)],
+    dependencies: [.package(path: "../shared/Pal")],
     targets: [
-        .executableTarget(name: "PosturePal", path: "Sources/PosturePal")
+        .executableTarget(name: "PosturePal", dependencies: [.product(name: "Pal", package: "Pal")], path: "Sources/PosturePal")
     ]
 )

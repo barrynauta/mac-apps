@@ -4,7 +4,7 @@
 // body above the knees, from a slight bow to the deepest bow, facing left, all on one canvas) and
 // parts.json ({"canvas": [w, h], "knee": [x, y]}, optionally "hems" and "backs", see below), as
 // written by prepare.swift. Writes to <outdir>: legs.png, upper-00.png ... (default 40 frames, from
-// upright to the deepest bow) and puppet.json, which PalFigure reads. Copy <outdir> to Resources/Bear.
+// upright to the deepest bow) and puppet.json, which PalFigure reads. Copy <outdir> to ../shared/Pal/Resources/Bear.
 //
 // How a frame is made:
 // - The head of each drawing (centroid of its top 14%) is a point on the head's path. Upright is drawing 1

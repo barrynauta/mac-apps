@@ -1,4 +1,5 @@
 import AppKit
+import Pal
 import ServiceManagement
 import SwiftUI
 
@@ -29,8 +30,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         NSApp.setActivationPolicy(.accessory)
         if args.contains("--show") {
-            // one visit, then quit: for checking the animation (see README)
-            MainActor.assumeIsolated { PalPresenter.once() }
+            // one visit, then quit: for checking the animation (see README). `--show panda` for the panda.
+            let i = args.firstIndex(of: "--show")!
+            let who = i + 1 < args.count ? PalCharacter(setting: args[i + 1]) : AppState.shared.character
+            MainActor.assumeIsolated {
+                PalPresenter.shared.character = who
+                PalPresenter.shared.show(line: PalModel.postureLines.randomElement()!)
+            }
+            Task { try? await Task.sleep(for: .seconds(11)); exit(0) }
             return
         }
         MainActor.assumeIsolated { AppState.shared.start() }
@@ -50,6 +57,9 @@ struct MenuContent: View {
         } else {
             Button("Snooze 1 hour") { state.snooze(hours: 1) }
             Button("Snooze until tomorrow") { state.snoozeUntilTomorrow() }
+        }
+        Picker("Character", selection: $state.character) {
+            ForEach(PalCharacter.allCases) { Text($0.name).tag($0) }
         }
         Picker("Remind every", selection: $state.intervalMinutes) {
             ForEach([10, 15, 20, 30, 45, 60], id: \.self) { Text("\($0) minutes").tag($0) }

@@ -18,7 +18,7 @@ What is in this folder:
 | `prepare.swift` | turns cut-out figures into parts: one floor line, the same legs, the bodies above the knees |
 | `morph.swift` | computes the frames and `puppet.json` from the parts |
 
-The app reads `Resources/Bear`: `legs.png`, `upper-00.png` ... `upper-39.png` and `puppet.json`. Nothing
+The app reads `../shared/Pal/Resources/Bear` (the Pal package that Posture Pal and Focus Board share): `legs.png`, `upper-00.png` ... `upper-39.png` and `puppet.json`. Nothing
 about the bear is in the code, so new art needs no code changes.
 
 ## Your own figure, step by step
@@ -102,10 +102,10 @@ To see where to correct, compare the drawings side by side in an image editor, o
 
 ### 5. Compute the frames
 
-    /tmp/morph /tmp/bear/parts Resources/Bear 40
+    /tmp/morph /tmp/bear/parts ../shared/Pal/Resources/Bear 40
 
 It prints the head and belt rows it found and writes `legs.png`, `upper-00.png` ... `upper-39.png` and
-`puppet.json` into `Resources/Bear` (remove the old files first if you use fewer frames). Options:
+`puppet.json` into `../shared/Pal/Resources/Bear` (remove the old files first if you use fewer frames). Options:
 `--upright 4.4` is how many degrees the first drawing swings back to stand upright, `--tall 6.8` how far
 back the figure leans when standing tall. The grizzly's first drawing already stands straight, so it runs with
 `--upright 0 --tall 2`. Choose the first drawing with care: a figure that slouches in it slouches at rest

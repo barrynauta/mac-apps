@@ -9,4 +9,6 @@ Small macOS menu-bar apps, one folder each. Each builds on its own with Swift (m
 
 <img src="posture-pal/docs/app-icon.png" width="96" alt="Posture Pal app icon">
 
+`shared/Pal` holds the Pal that both apps show, the bear and the panda, with their pictures.
+
 MIT licence, see [LICENSE](LICENSE).
