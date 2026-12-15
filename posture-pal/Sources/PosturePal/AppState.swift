@@ -54,6 +54,7 @@ final class AppState: ObservableObject {
     }
 
     func start() {
+        Sheets.prepare()   // cut new sheets now and make their in-betweens in the background
         let dnc = DistributedNotificationCenter.default()
         dnc.addObserver(forName: .init("com.apple.screenIsLocked"), object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.screenLocked = true; self?.activeSeconds = 0 }

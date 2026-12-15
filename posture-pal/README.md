@@ -34,11 +34,11 @@ It builds with `../shared/Pal`, the package with the bear, the character sheets,
 
 ## Characters
 
-![The panda eats bamboo, waves, and cheers while it talks](docs/panda-bamboo.png)
+![The panda lifts its bamboo, eats, and lowers it again](docs/panda-bamboo.png)
 
 ![The martial-arts panda salutes, kicks and jumps](docs/panda-martial-arts.png)
 
-Besides the bear there are two pandas: one sits and eats bamboo, the other does a martial-arts form that starts and ends with a salute. Choose who comes in the menu-bar menu, under *Character*, or pick *Random* for a different one each time. The choice counts from the next visit and stays after a restart. Without the menu:
+Besides the bear there are two pandas: one sits and eats bamboo in small steps, so it moves smoothly; the other does a martial-arts form that starts and ends with a salute. Choose who comes in the menu-bar menu, under *Character*, or pick *Random* for a different one each time. The choice counts from the next visit and stays after a restart. Without the menu:
 
 ```sh
 defaults write io.github.barrynauta.posturepal character panda-martial-arts   # or bear, panda-bamboo, random
