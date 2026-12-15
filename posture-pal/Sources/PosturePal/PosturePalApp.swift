@@ -30,7 +30,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         NSApp.setActivationPolicy(.accessory)
         if args.contains("--show") {
-            // one visit, then quit: for checking the animation (see README). `--show panda` for the panda.
+            // one visit, then quit: for checking the animation (see README). `--show <name>` for another character.
             let i = args.firstIndex(of: "--show")!
             let who = i + 1 < args.count ? PalCharacter(setting: args[i + 1]) : AppState.shared.character
             MainActor.assumeIsolated {
@@ -59,8 +59,9 @@ struct MenuContent: View {
             Button("Snooze until tomorrow") { state.snoozeUntilTomorrow() }
         }
         Picker("Character", selection: $state.character) {
-            ForEach(PalCharacter.allCases) { Text($0.name).tag($0) }
+            ForEach(state.characters) { Text($0.name).tag($0) }
         }
+        Button("Add your own character...") { Sheets.openUserFolder() }
         Picker("Remind every", selection: $state.intervalMinutes) {
             ForEach([10, 15, 20, 30, 45, 60], id: \.self) { Text("\($0) minutes").tag($0) }
         }
