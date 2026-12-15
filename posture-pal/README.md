@@ -49,11 +49,22 @@ open -a PosturePal --args --show random                                        #
 
 Any picture of 16 drawings in a 4 x 4 grid works, with no rebuild:
 
-1. Make a PNG of one figure in 16 poses, 4 rows of 4, on a plain white background, all at the same size. Read left to right, top to bottom, it is one visit, so let it start and end in the same pose. The two panda sheets in [`shared/Pal/Resources/Sheets`](../shared/Pal/Resources/Sheets) are examples. In the martial-arts one, cell 11 is a mirrored copy of cell 7 (the original drawing lost its jacket; `art/panda-martial-arts-original.png` keeps it).
+1. Make a PNG of one figure in 16 poses, 4 rows of 4, on a plain white background, all at the same size. Read left to right, top to bottom, it is one visit, so let it start and end in the same pose. The two panda sheets in [`shared/Pal/Resources/Sheets`](../shared/Pal/Resources/Sheets) are examples. In the martial-arts one, cell 11 is a mirrored copy of cell 7 (the original drawing had no jacket). In the bamboo one, cells 12 to 16 are copies of cell 1, so the visit ends calmly on its first picture. Both originals are in the git history.
 2. Choose *Add your own character...* in the menu. It opens `~/Library/Application Support/Pal/Characters`. Put the PNG there.
 3. Within a few seconds it is in the *Character* menu, named after the file (`owl-yoga.png` becomes "Owl yoga"), and *Random* includes it.
 
-The app cuts a sheet once: it clears the white around each drawing (the white inside the outline, such as a face, stays) and puts the frames on one floor line. That takes under a second on the first visit. The frames are kept in `~/Library/Caches/Pal`, so later visits, also after a restart, are instant. Change the PNG and it is cut again.
+The app cuts a sheet once: it clears the white around each drawing (the white inside the outline, such as a face, stays) and puts each row on one floor line, so a jump stays a jump. Both apps do this at launch for every sheet, in under a second each. The frames are kept in `~/Library/Caches/Pal`, so visits, also after a restart, are instant. Change the PNG and it is cut again.
+
+How a sheet plays depends on how far apart its drawings are, which the app measures itself:
+
+- **Close drawings** (the bamboo panda): the app adds three in-between frames for each pair, morphed with optical flow as the bear's frames are, so the face, the paws and the bamboo move instead of fading. It makes them in the background after the cut, in a few seconds, and keeps them in the same cache; until they are ready the plain frames play.
+- **Drawings far apart** (the martial-arts panda): a fade between two very different poses shows two pictures on top of each other, so these play pose to pose. Each pose holds, then the figure dips a little and pops up in the next one, as in a cartoon.
+
+So for a smooth character, draw one slow movement in small steps, where each drawing differs only a little from the one before: the body stays in place and only the arms, the head and what it holds move. A sheet of 16 different actions will always look jumpy. This prompt, with an existing sheet attached as style reference, made the bamboo panda:
+
+> Make a sprite sheet for a smooth animation loop: a 4 x 4 grid of 16 frames on a plain white background, evenly spaced, no borders or text, read left to right, top to bottom. In every frame the character sits in exactly the same place, at the same size, with the body, legs and feet not moving at all. Only the arms, the head and what it holds move, and each frame differs only slightly from the one before, like the frames of a hand-drawn cartoon. [Describe the movement per group of frames.] Frame 16 is almost the same as frame 1.
+
+Check the last few drawings: image generators drift a little between frames that should be the same, and that shows as a wobble. Replacing them with a copy of the first drawing fixes it.
 
 Focus Board shares the same characters and folder.
 
