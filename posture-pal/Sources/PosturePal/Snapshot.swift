@@ -40,19 +40,21 @@ enum Snapshot {
            let rep = NSBitmapImageRep(data: tiff), let png = rep.representation(using: .png, properties: [:]) {
             try? png.write(to: url.appendingPathComponent("poses.png"))
         }
-        // the panda: eating, waving, cheering with the bubble, side by side
-        let pandas: [PalModel] = [(0.0, false), (4.0 / 15, false), (7.0 / 15, true)].map { step, bubble in
-            let m = PalModel(line: "Sit tall", character: .panda)
-            m.visible = true; m.step = step; m.bubble = bubble
-            return m
-        }
-        let pstrip = HStack(spacing: 0) { ForEach(pandas.indices, id: \.self) { PalScene(model: pandas[$0]) } }
-            .background(Color(white: 0.93))
-        let pr = ImageRenderer(content: pstrip)
-        pr.scale = 2
-        if let image = pr.nsImage, let tiff = image.tiffRepresentation,
-           let rep = NSBitmapImageRep(data: tiff), let png = rep.representation(using: .png, properties: [:]) {
-            try? png.write(to: url.appendingPathComponent("panda.png"))
+        // each built-in sheet: the first frame, two later ones, the last with the bubble
+        for name in Sheets.names() where !Sheets.url(name)!.path.contains("Application Support") {
+            let models: [PalModel] = [(0.0, false), (6.0 / 15, false), (10.0 / 15, true)].map { step, bubble in
+                let m = PalModel(line: "Sit tall", character: .sheet(name))
+                m.visible = true; m.step = step; m.bubble = bubble
+                return m
+            }
+            let strip = HStack(spacing: 0) { ForEach(models.indices, id: \.self) { PalScene(model: models[$0]) } }
+                .background(Color(white: 0.93))
+            let r = ImageRenderer(content: strip)
+            r.scale = 2
+            if let image = r.nsImage, let tiff = image.tiffRepresentation,
+               let rep = NSBitmapImageRep(data: tiff), let png = rep.representation(using: .png, properties: [:]) {
+                try? png.write(to: url.appendingPathComponent("\(name).png"))
+            }
         }
         // for checking the motion: the figure alone at 13 bow angles (PAL_STEPS + 1), then standing tall
         let n = Int(ProcessInfo.processInfo.environment["PAL_STEPS"] ?? "") ?? 12

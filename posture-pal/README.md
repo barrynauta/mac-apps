@@ -2,7 +2,7 @@
 
 <img src="docs/app-icon.png" width="128" align="right" alt="Posture Pal app icon">
 
-A tiny macOS menu-bar app. Every 20 minutes of real work at your Mac, a grizzly in a white gi and black belt steps in at the bottom right of the screen, bows, stands up tall and reminds you to do the same. Then it leaves by itself. No sound, no notifications, no clicks needed. Prefer a panda that eats bamboo and cheers? Pick it in the menu.
+A tiny macOS menu-bar app. Every 20 minutes of real work at your Mac, a grizzly in a white gi and black belt steps in at the bottom right of the screen, bows, stands up tall and reminds you to do the same. Then it leaves by itself. No sound, no notifications, no clicks needed. Prefer a panda, or your own character? Pick it in the menu.
 
 <img src="docs/bow.gif" width="160" alt="The Pal bowing and standing tall">
 
@@ -15,7 +15,7 @@ Also part of [Focus Board](../focus-board/): with `"posture": true` in its confi
 - Counts only **active** time: lock the screen, let the Mac sleep or step away for two minutes, and the count starts again.
 - Waits while you are **in a call**: if any app uses the camera or a microphone, the Pal holds back until the call ends.
 - Stays out of your way: it never takes keyboard focus, and a click sends it away early.
-- Menu-bar menu: next nudge countdown, *Show Pal now*, *Snooze 1 hour*, *Snooze until tomorrow*, *Character* (Bear or Panda), interval (10 to 60 minutes), *Open at login*.
+- Menu-bar menu: next nudge countdown, *Show Pal now*, *Snooze 1 hour*, *Snooze until tomorrow*, *Character* (Bear, two pandas, your own, or Random), interval (10 to 60 minutes), *Open at login*.
 
 ## Install
 
@@ -30,18 +30,32 @@ open ~/Applications/PosturePal.app
 
 The build script signs the app with a local code-signing certificate when you have one (`SIGN_IDENTITY`, see Focus Board's [Build](../focus-board/README.md#build) section for how to make one), and ad hoc otherwise. Either way it runs on the Mac that built it.
 
-It builds with `../shared/Pal`, the package with the bear, the panda and their pictures, which Focus Board uses too. Keep the two folders side by side.
+It builds with `../shared/Pal`, the package with the bear, the character sheets, which Focus Board uses too. Keep the two folders side by side.
 
-## Bear or panda
+## Characters
 
-![The panda eats bamboo, waves, and cheers while it talks](docs/panda.png)
+![The panda eats bamboo, waves, and cheers while it talks](docs/panda-bamboo.png)
 
-The panda sits at the bottom right, eats its bamboo, waves and cheers while its bubble shows, then goes back to eating. Choose who comes in the menu-bar menu, under *Character*. The choice is saved, so it stays after a restart. Without the menu:
+![The martial-arts panda salutes, kicks and jumps](docs/panda-martial-arts.png)
+
+Besides the bear there are two pandas: one sits and eats bamboo, the other does a martial-arts form that starts and ends with a salute. Choose who comes in the menu-bar menu, under *Character*, or pick *Random* for a different one each time. The choice counts from the next visit and stays after a restart. Without the menu:
 
 ```sh
-defaults write io.github.barrynauta.posturepal character panda   # or bear
-open -a PosturePal --args --show panda                             # one visit now, then quit
+defaults write io.github.barrynauta.posturepal character panda-martial-arts   # or bear, panda-bamboo, random
+open -a PosturePal --args --show random                                        # one visit now, then quit
 ```
+
+### Your own character
+
+Any picture of 16 drawings in a 4 x 4 grid works, with no rebuild:
+
+1. Make a PNG of one figure in 16 poses, 4 rows of 4, on a plain white background, all at the same size. Read left to right, top to bottom, it is one visit, so let it start and end in the same pose. The two panda sheets in [`shared/Pal/Resources/Sheets`](../shared/Pal/Resources/Sheets) are examples.
+2. Choose *Add your own character...* in the menu. It opens `~/Library/Application Support/Pal/Characters`. Put the PNG there.
+3. Within a few seconds it is in the *Character* menu, named after the file (`owl-yoga.png` becomes "Owl yoga"), and *Random* includes it.
+
+The app cuts a sheet once: it clears the white around each drawing (the white inside the outline, such as a face, stays) and puts the frames on one floor line. That takes under a second on the first visit. The frames are kept in `~/Library/Caches/Pal`, so later visits, also after a restart, are instant. Change the PNG and it is cut again.
+
+Focus Board shares the same characters and folder.
 
 ## Privacy
 
@@ -51,7 +65,7 @@ A headset that plays music can count as "microphone in use" on some devices; the
 
 ## Pictures and icons
 
-`PosturePal --snapshot <folder>` renders the poses, the strip `poses.png` and the panda strip `panda.png` (copy them to `docs/`); `./make_icon.sh` renders the app icon and the menu-bar head and rebuilds `Resources/AppIcon.icns`.
+`PosturePal --snapshot <folder>` renders the poses, the strip `poses.png` and a strip per built-in sheet, such as `panda-bamboo.png` (copy them to `docs/`); `./make_icon.sh` renders the app icon and the menu-bar head and rebuilds `Resources/AppIcon.icns`.
 
 ## The bear, and making it your own
 
@@ -62,8 +76,6 @@ The frames are computed from seven drawings of the upper body. The first one sta
 ![Nine of the 40 frames, from upright to the deepest bow](docs/puppet-frames.png)
 
 To put in your own figure (a different animal, a person, another outfit): get four to eight drawings of it bowing, side view, then cut, prepare and compute the frames with the three small tools in `art/puppet/`. The app reads everything about the figure from `../shared/Pal/Resources/Bear`, so no code changes are needed. [art/puppet/README.md](art/puppet/README.md) has the steps, the prompt that made the grizzly, and how to change the app icon.
-
-The panda comes from one sheet of 16 drawings (`art/panda-sheet.png`). `python3 art/panda/cut.py art/panda-sheet.png ../shared/Pal/Resources/Panda` clears the white around each drawing, puts all of them on one floor line and writes `frame-00.png` ... `frame-15.png` and `panda.json`. The visit plays them in order, so any sheet of 4 x 4 drawings that starts and ends in the same pose works.
 
 ## Licence
 
