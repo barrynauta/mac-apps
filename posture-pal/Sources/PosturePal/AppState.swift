@@ -15,10 +15,12 @@ final class AppState: ObservableObject {
             activeSeconds = 0
         }
     }
-    /// Who steps in: the bear or the panda (menu "Character").
+    /// Who steps in (menu "Character"): the bear, a sheet, or Random. Counts from the next visit.
     @Published var character: PalCharacter {
-        didSet { UserDefaults.standard.set(character.rawValue, forKey: "character"); presenter.character = character }
+        didSet { UserDefaults.standard.set(character.setting, forKey: "character"); presenter.character = character }
     }
+    /// The choices in the menu; a sheet put in the characters folder shows up within seconds.
+    @Published private(set) var characters: [PalCharacter] = PalCharacter.all
     @Published private(set) var activeSeconds: TimeInterval = 0
     @Published private(set) var snoozedUntil: Date?
     @Published private(set) var waitingForCall = false
@@ -70,6 +72,8 @@ final class AppState: ObservableObject {
     }
 
     private func step() {
+        let now = PalCharacter.all
+        if now != characters { characters = now }
         if let until = snoozedUntil {
             if until > Date() { return }
             snoozedUntil = nil
