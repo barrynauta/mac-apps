@@ -3,6 +3,10 @@
 # Talk, and your words go to Claude; replies are spoken (claude-voice on). Talk over a reply to stop it.
 # Ctrl+C in the voice pane stops listening; quitting Claude closes both.
 set -euo pipefail
+if [ -z "${TMUX:-}" ] && ! [ -t 0 -a -t 1 ]; then
+  echo "claude-talk needs a real terminal: run it in a Warp tab, not with ! inside Claude Code." >&2
+  exit 1
+fi
 DIR="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
 NAME="talk-$(basename "$PWD" | tr -c 'a-zA-Z0-9\n' '-')-$$"
 ARGS=""
