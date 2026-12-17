@@ -41,6 +41,7 @@ PROMPT = "Claude Code, to-do board, qmd, knowledge base, Simpl, EIRA, GitHub, pu
 SPOKEN = Path.home() / ".cache" / "claude-speak" / "last"
 KOKORO_SOCK = Path.home() / ".cache" / "claude-speak" / "kokoro.sock"  # resident Kokoro speaker
 KOKORO_SPEAKING = Path.home() / ".cache" / "claude-speak" / "speaking"  # exists while Kokoro speaks
+KOKORO_PLAYING = Path.home() / ".cache" / "claude-speak" / "playing"  # exists once sound has actually started
 
 # Things Whisper says when it hears only noise
 HALLUCINATIONS = {
@@ -65,18 +66,23 @@ class Speaker:
         self._on = False
         self.stopped_at = 0.0
         self.started_at = 0.0
+        self.playing_at = 0.0  # when Kokoro's sound actually started (about 1 s after "speaking" appears)
 
     def speaking(self) -> bool:
         now = time.monotonic()
         if now - self._checked > 0.2:
             was = self._on
-            self._on = KOKORO_SPEAKING.exists() or \
+            kokoro = KOKORO_SPEAKING.exists()
+            self._on = kokoro or \
                 subprocess.run(["pgrep", "-x", "say"], capture_output=True).returncode == 0
             self._checked = now
             if was and not self._on:
                 self.stopped_at = now
             if self._on and not was:
                 self.started_at = now
+                self.playing_at = 0.0
+            if self._on and not self.playing_at and (not kokoro or KOKORO_PLAYING.exists()):
+                self.playing_at = now  # `say` has no marker: count from its start
         return self._on
 
     def stop(self) -> None:
@@ -96,8 +102,12 @@ class Speaker:
         return time.monotonic() - self.stopped_at < TAIL_S
 
     def in_learning(self) -> bool:
-        """The first moments of a reply: what the mic hears then is our own voice, so learn its level."""
-        return self._on and time.monotonic() - self.started_at < LEARN_S
+        """The first moments of a reply: what the mic hears then is our own voice, so learn its level.
+        Kokoro makes the audio first (about 1 s), so the window starts when sound plays, not when the reply
+        arrives; until then there is nothing to interrupt."""
+        if not self._on:
+            return False
+        return not self.playing_at or time.monotonic() - self.playing_at < LEARN_S
 
 
 def repeats(text: str) -> bool:

@@ -18,6 +18,7 @@ from pathlib import Path
 STATE = Path.home() / ".cache" / "claude-speak"
 SOCK = STATE / "kokoro.sock"
 SPEAKING = STATE / "speaking"
+PLAYING = STATE / "playing"  # exists from the moment sound starts until the reply ends; the listener learns the echo from then
 VOICE = os.environ.get("CLAUDE_SPEAK_VOICE", "af_heart")  # the spec factory demo video voice (11 Dec 2026)
 SPEED = float(os.environ.get("CLAUDE_SPEAK_SPEED", "1.0"))
 IDLE_S = 30 * 60
@@ -50,6 +51,7 @@ class Speaker:
         if p and p.poll() is None:
             p.terminate()
         SPEAKING.unlink(missing_ok=True)
+        PLAYING.unlink(missing_ok=True)
 
     def _worker(self) -> None:
         while True:
@@ -69,6 +71,7 @@ class Speaker:
                     with self.lock:
                         if gen != self.gen:
                             break
+                        PLAYING.touch()
                         self.player = subprocess.Popen(["afplay", str(path)])
                     self.player.wait()
                     path.unlink(missing_ok=True)
@@ -77,6 +80,7 @@ class Speaker:
             with self.lock:
                 if gen == self.gen and self.jobs.empty():
                     SPEAKING.unlink(missing_ok=True)
+                    PLAYING.unlink(missing_ok=True)
             self.last_work = time.monotonic()
 
 
@@ -84,6 +88,7 @@ def main() -> None:
     STATE.mkdir(parents=True, exist_ok=True)
     SOCK.unlink(missing_ok=True)
     SPEAKING.unlink(missing_ok=True)
+    PLAYING.unlink(missing_ok=True)
     sp = Speaker()
     srv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     srv.bind(str(SOCK))
