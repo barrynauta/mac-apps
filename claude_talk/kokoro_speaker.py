@@ -9,7 +9,8 @@ Protocol, one JSON line per connection on the Unix socket SOCK:
   {"cmd": "stop"}                 stop at once
   {"cmd": "ping"}                 answer "ok"
 While it speaks, the file SPEAKING exists (claude-talk's listener watches it to allow interrupting).
-Audio is made per sentence and played with afplay, so the first words come after about one second.
+Audio is made per sentence, so the first words come after about one second. It is played through
+claude-talk-audio (AUDIO_SOCK, echo cancellation) while that runs, otherwise with afplay.
 Everything runs locally: nothing leaves the Mac.
 """
 import json, os, queue, re, signal, socket, subprocess, sys, tempfile, threading, time, wave
@@ -18,11 +19,24 @@ from pathlib import Path
 STATE = Path.home() / ".cache" / "claude-speak"
 SOCK = STATE / "kokoro.sock"
 SPEAKING = STATE / "speaking"
+AUDIO_SOCK = STATE / "audio.sock"  # claude-talk-audio: plays through the echo canceller while it runs
 PLAYING = STATE / "playing"  # exists from the moment sound starts until the reply ends; the listener learns the echo from then
 VOICE = os.environ.get("CLAUDE_SPEAK_VOICE", "af_heart")  # the spec factory demo video voice (11 Dec 2026)
 SPEED = float(os.environ.get("CLAUDE_SPEAK_SPEED", "1.0"))
 IDLE_S = 30 * 60
 SR = 24000
+
+
+def _audio(line: str, wait: float) -> str | None:
+    """One command to claude-talk-audio; its answer, or None when it is not there."""
+    try:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as c:
+            c.settimeout(wait)
+            c.connect(str(AUDIO_SOCK))
+            c.sendall(line.encode() + b"\n")
+            return c.recv(256).decode()
+    except OSError:
+        return None
 
 
 class Speaker:
@@ -50,6 +64,8 @@ class Speaker:
             p = self.player
         if p and p.poll() is None:
             p.terminate()
+        if AUDIO_SOCK.exists():
+            _audio("stop", wait=1)
         SPEAKING.unlink(missing_ok=True)
         PLAYING.unlink(missing_ok=True)
 
@@ -72,8 +88,17 @@ class Speaker:
                         if gen != self.gen:
                             break
                         PLAYING.touch()
-                        self.player = subprocess.Popen(["afplay", str(path)])
-                    self.player.wait()
+                        self.player = None
+                        if not AUDIO_SOCK.exists():
+                            self.player = subprocess.Popen(["afplay", str(path)])
+                    if self.player:
+                        self.player.wait()
+                    elif _audio(f"play {path}", wait=120) is None:  # helper gone: play it the old way
+                        with self.lock:
+                            if gen != self.gen:
+                                break
+                            self.player = subprocess.Popen(["afplay", str(path)])
+                        self.player.wait()
                     path.unlink(missing_ok=True)
             except Exception as e:  # never let one bad reply kill the speaker
                 print(f"error: {e}", file=sys.stderr, flush=True)

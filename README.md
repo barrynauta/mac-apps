@@ -13,8 +13,13 @@ This opens tmux with Claude Code on top and a small voice pane below it:
   into Claude Code with Enter. Talking and typing mix freely.
 - **Claude answers out loud.** The Stop hook `~/.claude/hooks/speak.py` speaks a short version of each reply
   (`claude-talk` switches `claude-voice on`).
-- **Talk over a reply to stop it.** While a reply is spoken, you have to talk louder than its echo for 0.3 s;
+- **Talk over a reply to stop it.** While a reply is spoken, you have to talk louder than its echo for 0.45 s;
   then the reply stops and your words go through. What the mic hears of the reply itself is recognised and dropped.
+- **Echo cancellation.** The mic goes through `build/claude-talk-audio` (`audio/main.swift`), which switches on
+  macOS voice processing, the FaceTime echo canceller: what the Mac plays is removed from what the mic hears, so
+  a spoken reply no longer reaches Whisper as if you said it. Kokoro also plays through it
+  (`~/.cache/claude-speak/audio.sock`). `claude-talk` builds it with `swiftc` the first time and after a change;
+  without it (or with `--no-aec`) the listener uses the plain mic and the loudness rules alone.
 - **"Pause listening"** stops sending; **"resume listening"** starts again.
 
 Nothing leaves the Mac for speech: Whisper and the voice detector run locally, and replies are spoken by Kokoro.
