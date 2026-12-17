@@ -17,7 +17,20 @@ This opens tmux with Claude Code on top and a small voice pane below it:
   then the reply stops and your words go through. What the mic hears of the reply itself is recognised and dropped.
 - **"Pause listening"** stops sending; **"resume listening"** starts again.
 
-Nothing leaves the Mac for speech: Whisper and the voice detector run locally, and replies use macOS `say`.
+Nothing leaves the Mac for speech: Whisper and the voice detector run locally, and replies are spoken by Kokoro.
+
+## Voice: Kokoro af_heart
+
+Replies are spoken by Kokoro (Kokoro-82M, local, voice `af_heart`, the same voice as the spec factory demo video).
+`claude_talk/kokoro_speaker.py` keeps the model loaded and speaks sentence by sentence, so a reply starts
+about one second after Claude finishes. It runs with the Kokoro venv (`~/.venvs/kokoro`), listens on
+`~/.cache/claude-speak/kokoro.sock`, and quits after 30 minutes without work.
+
+- `claude-talk` starts it at launch; the Stop hook `~/.claude/hooks/speak.py` starts it when it is not running
+  (about 5 s for the first reply), and falls back to macOS `say` when Kokoro is missing.
+- While it speaks, `~/.cache/claude-speak/speaking` exists; the listener watches that to let you talk over a reply.
+- Other voice or speed: `CLAUDE_SPEAK_VOICE=bf_emma`, `CLAUDE_SPEAK_SPEED=1.1` in the speaker's environment.
+- `claude-voice off` also stops it mid-sentence.
 
 ## Install
 

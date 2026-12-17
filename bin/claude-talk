@@ -13,6 +13,12 @@ ARGS=""
 for a in "$@"; do ARGS+=" $(printf '%q' "$a")"; done
 
 claude-voice on >/dev/null
+# Load the Kokoro speaker now (about 5 s), so the first reply does not wait for it.
+SOCK="$HOME/.cache/claude-speak/kokoro.sock"
+if [ -x "$HOME/.venvs/kokoro/bin/python" ] && ! [ -S "$SOCK" ]; then
+  mkdir -p "$HOME/.cache/claude-speak"
+  nohup "$HOME/.venvs/kokoro/bin/python" "$DIR/claude_talk/kokoro_speaker.py" >>"$HOME/.cache/claude-speak/kokoro.log" 2>&1 &
+fi
 
 # Own tmux server (-L claude-talk), started from this terminal. macOS gives the microphone to the app that
 # started the tmux server: an old server started elsewhere gets silent audio (all zeros), no error.

@@ -9,6 +9,7 @@ Say "pause listening" to stop sending, "resume listening" to start again.
 """
 
 import argparse
+import socket
 import collections
 import difflib
 import queue
@@ -36,6 +37,8 @@ MODEL = "mlx-community/whisper-large-v3-turbo"
 # Words Whisper should expect; biases spelling, not content
 PROMPT = "Claude Code, to-do board, qmd, knowledge base, Simpl, EIRA, GitHub, pull request."
 SPOKEN = Path.home() / ".cache" / "claude-speak" / "last"
+KOKORO_SOCK = Path.home() / ".cache" / "claude-speak" / "kokoro.sock"  # resident Kokoro speaker
+KOKORO_SPEAKING = Path.home() / ".cache" / "claude-speak" / "speaking"  # exists while Kokoro speaks
 
 # Things Whisper says when it hears only noise
 HALLUCINATIONS = {
@@ -53,7 +56,7 @@ def norm(text: str) -> str:
 
 
 class Speaker:
-    """Knows whether a reply is being spoken (the `say` process from speak.py) and can stop it."""
+    """Knows whether a reply is being spoken (the Kokoro speaker, or the `say` fallback) and can stop it."""
 
     def __init__(self) -> None:
         self._checked = 0.0
@@ -64,13 +67,22 @@ class Speaker:
         now = time.monotonic()
         if now - self._checked > 0.2:
             was = self._on
-            self._on = subprocess.run(["pgrep", "-x", "say"], capture_output=True).returncode == 0
+            self._on = KOKORO_SPEAKING.exists() or \
+                subprocess.run(["pgrep", "-x", "say"], capture_output=True).returncode == 0
             self._checked = now
             if was and not self._on:
                 self.stopped_at = now
         return self._on
 
     def stop(self) -> None:
+        try:
+            with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as c:
+                c.settimeout(1)
+                c.connect(str(KOKORO_SOCK))
+                c.sendall(b'{"cmd": "stop"}\n')
+                c.recv(8)
+        except OSError:
+            pass
         subprocess.run(["pkill", "-x", "say"], capture_output=True)
         self._on = False
         self.stopped_at = time.monotonic()
