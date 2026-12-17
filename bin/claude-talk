@@ -1,0 +1,28 @@
+#!/bin/bash
+# claude-talk [claude args...]: Claude Code in tmux, with a hands-free voice pane under it.
+# Talk, and your words go to Claude; replies are spoken (claude-voice on). Talk over a reply to stop it.
+# Ctrl+C in the voice pane stops listening; quitting Claude closes both.
+set -euo pipefail
+if [ -z "${TMUX:-}" ] && ! [ -t 0 -a -t 1 ]; then
+  echo "claude-talk needs a real terminal: run it in a Warp tab, not with ! inside Claude Code." >&2
+  exit 1
+fi
+DIR="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+NAME="talk-$(basename "$PWD" | tr -c 'a-zA-Z0-9\n' '-')-$$"
+ARGS=""
+for a in "$@"; do ARGS+=" $(printf '%q' "$a")"; done
+
+claude-voice on >/dev/null
+
+# zsh -i so the claude wrapper function in ~/.zshrc is loaded
+tmux new-session -d -s "$NAME" -c "$PWD" "zsh -ic 'claude$ARGS'; tmux kill-session -t $NAME"
+CPANE=$(tmux display-message -p -t "$NAME" '#{pane_id}')
+tmux split-window -v -l 7 -t "$NAME" -c "$PWD" \
+  "uv run --quiet --project '$DIR' claude-talk-listen --target '$CPANE' ${CLAUDE_TALK_OPTS:-}; read -r -p 'voice stopped, Enter to close'"
+tmux select-pane -t "$CPANE"
+
+if [ -n "${TMUX:-}" ]; then
+  tmux switch-client -t "$NAME"
+else
+  exec tmux attach -t "$NAME"
+fi
