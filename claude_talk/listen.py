@@ -177,12 +177,15 @@ def run(args) -> None:
 
         if not turn:
             pre.append(f)
-            if talking_back:
-                echo = 0.95 * echo + 0.05 * rms
             if speaker.in_tail() and not talking_back:
                 run_speech = 0
                 continue
             loud = rms > echo * BARGE_FACTOR if talking_back else True
+            # Learn the echo level only from frames that are not a barge-in candidate. Before, your own
+            # voice raised the echo estimate within a few frames, so even shouting never stayed
+            # 2.5x louder for the 300 ms needed and the reply could not be interrupted.
+            if talking_back and not (speech and loud):
+                echo = 0.95 * echo + 0.05 * rms
             run_speech = run_speech + 1 if (speech and loud) else 0
             if run_speech >= (BARGE_FRAMES if talking_back else START_FRAMES):
                 if talking_back and args.barge_in:
