@@ -43,6 +43,9 @@ uv run --project ~/src/claude-talk claude-talk-listen --target %3      # tmux pa
 
 ## Limits
 
+- `claude-talk` runs its own tmux server (`tmux -L claude-talk`). macOS gives the microphone to the app that started
+  the tmux server; in an older server started elsewhere the mic records silence without an error.
+
 - Permission prompts in Claude Code still need the keyboard: "yes" by voice is typed as text, not chosen.
 - Built-in speakers and mic: interrupting works, but headphones make it more reliable.
 - Replies are spoken after Claude finishes, not sentence by sentence while it writes.

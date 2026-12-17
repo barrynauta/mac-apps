@@ -14,15 +14,16 @@ for a in "$@"; do ARGS+=" $(printf '%q' "$a")"; done
 
 claude-voice on >/dev/null
 
-# zsh -i so the claude wrapper function in ~/.zshrc is loaded
-tmux new-session -d -s "$NAME" -c "$PWD" "zsh -ic 'claude$ARGS'; tmux kill-session -t $NAME"
-CPANE=$(tmux display-message -p -t "$NAME" '#{pane_id}')
-tmux split-window -v -l 7 -t "$NAME" -c "$PWD" \
-  "uv run --quiet --project '$DIR' claude-talk-listen --target '$CPANE' ${CLAUDE_TALK_OPTS:-}; read -r -p 'voice stopped, Enter to close'"
-tmux select-pane -t "$CPANE"
+# Own tmux server (-L claude-talk), started from this terminal. macOS gives the microphone to the app that
+# started the tmux server: an old server started elsewhere gets silent audio (all zeros), no error.
+T="tmux -L claude-talk"
 
-if [ -n "${TMUX:-}" ]; then
-  tmux switch-client -t "$NAME"
-else
-  exec tmux attach -t "$NAME"
-fi
+# zsh -i so the claude wrapper function in ~/.zshrc is loaded
+$T new-session -d -s "$NAME" -c "$PWD" "zsh -ic 'claude$ARGS'; tmux -L claude-talk kill-session -t $NAME"
+CPANE=$($T display-message -p -t "$NAME" '#{pane_id}')
+$T split-window -v -l 7 -t "$NAME" -c "$PWD" \
+  "uv run --quiet --project '$DIR' claude-talk-listen --target '$CPANE' ${CLAUDE_TALK_OPTS:-}; read -r -p 'voice stopped, Enter to close'"
+$T select-pane -t "$CPANE"
+
+# Inside another tmux: attach nested (TMUX unset), since switch-client cannot cross servers.
+TMUX= exec $T attach -t "$NAME"
