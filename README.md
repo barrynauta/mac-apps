@@ -1,2 +1,48 @@
 # claude-talk
-Hands-free voice for the Claude Code CLI: local Whisper in, spoken replies out
+
+Talk to the Claude Code CLI instead of typing, and hear the replies. Hands-free: no key to hold.
+
+```
+claude-talk            # in any project folder; arguments go to claude, e.g. claude-talk --continue
+```
+
+This opens tmux with Claude Code on top and a small voice pane below it:
+
+- **You talk.** The mic stays open. A voice detector (webrtcvad) hears when you start and stop, Whisper
+  (`mlx-whisper`, `whisper-large-v3-turbo`, local on Apple silicon) turns it into text, and the text is typed
+  into Claude Code with Enter. Talking and typing mix freely.
+- **Claude answers out loud.** The Stop hook `~/.claude/hooks/speak.py` speaks a short version of each reply
+  (`claude-talk` switches `claude-voice on`).
+- **Talk over a reply to stop it.** While a reply is spoken, you have to talk louder than its echo for 0.3 s;
+  then the reply stops and your words go through. What the mic hears of the reply itself is recognised and dropped.
+- **"Pause listening"** stops sending; **"resume listening"** starts again.
+
+Nothing leaves the Mac for speech: Whisper and the voice detector run locally, and replies use macOS `say`.
+
+## Install
+
+```
+cd ~/src/claude-talk && uv sync
+ln -s ~/src/claude-talk/bin/claude-talk ~/.local/bin/claude-talk
+```
+
+The first run downloads the Whisper model (about 1.6 GB, to `~/.cache/huggingface`). The terminal app needs
+microphone access (macOS asks once).
+
+## Options
+
+Set `CLAUDE_TALK_OPTS` for the voice pane, or run the listener on its own next to a Claude Code tmux pane:
+
+```
+uv run --project ~/src/claude-talk claude-talk-listen --target %3      # tmux pane id of Claude Code
+  --language en       force a language (default: detect; Dutch works too)
+  --no-barge-in       don't listen while a reply is spoken (speakers without headphones, if echo slips through)
+  --dry-run           print instead of sending
+  --file test.wav     test with an audio file instead of the mic
+```
+
+## Limits
+
+- Permission prompts in Claude Code still need the keyboard: "yes" by voice is typed as text, not chosen.
+- Built-in speakers and mic: interrupting works, but headphones make it more reliable.
+- Replies are spoken after Claude finishes, not sentence by sentence while it writes.
