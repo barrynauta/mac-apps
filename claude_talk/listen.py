@@ -33,6 +33,8 @@ END_FRAMES = 27  # silent frames that end a turn (810 ms)
 MIN_SPEECH_S = 0.4
 MAX_TURN_S = 90
 TAIL_S = 0.4  # ignore the room's echo just after a reply stops
+LEARN_S = 0.6  # at the start of each reply, learn the echo level from every frame and never barge in
+REPEATS = 3  # a phrase said this many times in a row is Whisper making things up ("chapter 9 chapter 9 ...")
 MODEL = "mlx-community/whisper-large-v3-turbo"
 # Words Whisper should expect; biases spelling, not content
 PROMPT = "Claude Code, to-do board, qmd, knowledge base, Simpl, EIRA, GitHub, pull request."
@@ -62,6 +64,7 @@ class Speaker:
         self._checked = 0.0
         self._on = False
         self.stopped_at = 0.0
+        self.started_at = 0.0
 
     def speaking(self) -> bool:
         now = time.monotonic()
@@ -72,6 +75,8 @@ class Speaker:
             self._checked = now
             if was and not self._on:
                 self.stopped_at = now
+            if self._on and not was:
+                self.started_at = now
         return self._on
 
     def stop(self) -> None:
@@ -89,6 +94,21 @@ class Speaker:
 
     def in_tail(self) -> bool:
         return time.monotonic() - self.stopped_at < TAIL_S
+
+    def in_learning(self) -> bool:
+        """The first moments of a reply: what the mic hears then is our own voice, so learn its level."""
+        return self._on and time.monotonic() - self.started_at < LEARN_S
+
+
+def repeats(text: str) -> bool:
+    """True when a phrase of one to four words comes REPEATS times or more in a row."""
+    words = norm(text).split()
+    for n in range(1, 5):
+        for i in range(len(words) - n * REPEATS + 1):
+            phrase = words[i:i + n]
+            if all(words[i + k * n:i + (k + 1) * n] == phrase for k in range(1, REPEATS)):
+                return True
+    return False
 
 
 def is_echo(text: str) -> bool:
@@ -131,8 +151,18 @@ class Transcriber:
             audio, path_or_hf_repo=self.model, language=self.language,
             condition_on_previous_text=False, no_speech_threshold=0.6, initial_prompt=self.prompt or None,
         )
-        return " ".join(s["text"].strip() for s in out.get("segments", [])
-                        if s.get("no_speech_prob", 0) < 0.6).strip()
+        kept = []
+        for s in out.get("segments", []):
+            text = s["text"].strip()
+            if s.get("no_speech_prob", 0) >= 0.6:
+                continue
+            # Made-up text: Whisper's own signs (looping output compresses well, low confidence)
+            # and a phrase repeated over and over
+            if s.get("compression_ratio", 0) > 2.4 or s.get("avg_logprob", 0) < -1.0 or repeats(text):
+                log(f"(dropped, made up by Whisper) {text}")
+                continue
+            kept.append(text)
+        return " ".join(kept).strip()
 
 
 def frames_from_mic(q: "queue.Queue[np.ndarray]"):
@@ -190,6 +220,12 @@ def run(args) -> None:
         if not turn:
             pre.append(f)
             if speaker.in_tail() and not talking_back:
+                run_speech = 0
+                continue
+            if speaker.in_learning():
+                # Start of a reply: everything the mic hears is our own voice. Learn it quickly and
+                # unconditionally, or the rule below never learns the echo and the reply stops itself.
+                echo = max(echo, 0.8 * echo + 0.2 * rms)
                 run_speech = 0
                 continue
             loud = rms > echo * BARGE_FACTOR if talking_back else True
