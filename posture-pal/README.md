@@ -8,7 +8,7 @@ A tiny macOS menu-bar app. Every 20 minutes of real work at your Mac, a grizzly 
 
 ![Arrive, bow, stand tall](docs/poses.png)
 
-Also part of [Focus Board](../focus-board/): with `"posture": true` in its config, Focus Board does the same nudges, so you need only one app.
+Also part of [Focus Board](https://github.com/barrynauta/focus-board): with `"posture": true` in its config, Focus Board does the same nudges, so you need only one app.
 
 ## What it does
 
@@ -28,9 +28,9 @@ cd mac-apps/posture-pal
 open ~/Applications/PosturePal.app
 ```
 
-The build script signs the app with a local code-signing certificate when you have one (`SIGN_IDENTITY`, see Focus Board's [Build](../focus-board/README.md#build) section for how to make one), and ad hoc otherwise. Either way it runs on the Mac that built it.
+The build script signs the app with a local code-signing certificate when you have one (`SIGN_IDENTITY`, see Focus Board's [Build](https://github.com/barrynauta/focus-board#build) section for how to make one), and ad hoc otherwise. Either way it runs on the Mac that built it.
 
-It builds with `../shared/Pal`, the package with the bear, the character sheets, which Focus Board uses too. Keep the two folders side by side.
+It builds with `../shared/Pal`, the package with the bear, the character sheets, which Focus Board also has a copy of. Keep the two folders side by side.
 
 ## Characters
 
@@ -66,7 +66,7 @@ So for a smooth character, draw one slow movement in small steps, where each dra
 
 Check the last few drawings: image generators drift a little between frames that should be the same, and that shows as a wobble. Replacing them with a copy of the first drawing fixes it.
 
-Focus Board shares the same characters and folder.
+Focus Board has the same characters and folder.
 
 ## Privacy
 
