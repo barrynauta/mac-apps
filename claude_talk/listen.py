@@ -190,6 +190,40 @@ def frames_from_mic(q: "queue.Queue[np.ndarray]"):
     return sd.InputStream(samplerate=SR, channels=1, dtype="int16", blocksize=FRAME, callback=cb)
 
 
+AEC_HELPER = Path(__file__).resolve().parent.parent / "build" / "claude-talk-audio"
+
+
+class HelperMic:
+    """The mic through claude-talk-audio (audio/main.swift): macOS echo cancellation removes the spoken reply
+    from what the mic hears, so the listener no longer takes Claude's own voice for yours."""
+
+    def __init__(self, q: "queue.Queue[np.ndarray | None]") -> None:
+        self.q = q
+        self.p = subprocess.Popen([str(AEC_HELPER)], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+
+    def start(self) -> None:
+        import threading
+
+        first = self.p.stderr.readline().decode().strip()  # "echo cancellation on", or why it failed
+        if self.p.poll() is not None or "on" not in first:
+            raise OSError(first or "helper stopped")
+        log("echo cancellation on (claude-talk-audio)")
+        threading.Thread(target=self._read, daemon=True).start()
+
+    def _read(self) -> None:
+        n = FRAME * 2
+        buf = b""
+        while chunk := self.p.stdout.read1(4096):
+            buf += chunk
+            while len(buf) >= n:
+                self.q.put(np.frombuffer(buf[:n], dtype=np.int16).copy())
+                buf = buf[n:]
+        log("claude-talk-audio stopped")
+
+    def stop(self) -> None:
+        self.p.terminate()
+
+
 def frames_from_file(path: str, q: "queue.Queue[np.ndarray]") -> None:
     """Test input: any audio file, decoded by ffmpeg to 16 kHz mono, then 3 s of silence."""
     raw = subprocess.run(
@@ -212,6 +246,14 @@ def run(args) -> None:
     stream = None
     if args.file:
         frames_from_file(args.file, q)
+    elif args.aec and AEC_HELPER.exists():
+        try:
+            stream = HelperMic(q)
+            stream.start()
+        except OSError as e:
+            log(f"(no echo cancellation: {e}; plain mic)")
+            stream = frames_from_mic(q)
+            stream.start()
     else:
         stream = frames_from_mic(q)
         stream.start()
@@ -311,6 +353,8 @@ def main() -> None:
     p.add_argument("--vad", type=int, default=3, choices=[0, 1, 2, 3], help="webrtcvad aggressiveness")
     p.add_argument("--no-barge-in", dest="barge_in", action="store_false",
                    help="do not listen while a reply is spoken (use with speakers if echo is a problem)")
+    p.add_argument("--no-aec", dest="aec", action="store_false",
+                   help="plain mic, without the echo-cancelling helper build/claude-talk-audio")
     p.add_argument("--dry-run", action="store_true", help="print what would be sent")
     p.add_argument("--file", help="test with an audio file instead of the microphone")
     args = p.parse_args()

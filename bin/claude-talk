@@ -13,6 +13,13 @@ ARGS=""
 for a in "$@"; do ARGS+=" $(printf '%q' "$a")"; done
 
 claude-voice on >/dev/null
+# Echo cancellation helper (Swift): build it the first time and after every change to its source.
+HELPER="$DIR/build/claude-talk-audio"
+if [ "$DIR/audio/main.swift" -nt "$HELPER" ] && command -v swiftc >/dev/null; then
+  mkdir -p "$DIR/build"
+  echo "building the echo cancellation helper (about 30 s)..."
+  swiftc -O -o "$HELPER" "$DIR/audio/main.swift" 2>/dev/null || echo "build failed: plain mic, no echo cancellation" >&2
+fi
 # Load the Kokoro speaker now (about 5 s), so the first reply does not wait for it.
 SOCK="$HOME/.cache/claude-speak/kokoro.sock"
 if [ -x "$HOME/.venvs/kokoro/bin/python" ] && ! [ -S "$SOCK" ]; then
