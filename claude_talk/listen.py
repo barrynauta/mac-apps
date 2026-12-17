@@ -27,13 +27,17 @@ FRAME_MS = 30
 FRAME = SR * FRAME_MS // 1000  # samples per frame
 PREROLL = 10  # frames kept from before speech starts (300 ms)
 START_FRAMES = 6  # speech frames in a row to start recording (180 ms)
-BARGE_FRAMES = 10  # the same while a reply is spoken (300 ms), to resist echo
+BARGE_FRAMES = 15  # the same while a reply is spoken (450 ms), to resist echo
 BARGE_FACTOR = 2.5  # while a reply is spoken, speech must be this much louder than the echo
 END_FRAMES = 27  # silent frames that end a turn (810 ms)
 MIN_SPEECH_S = 0.4
 MAX_TURN_S = 90
 TAIL_S = 0.4  # ignore the room's echo just after a reply stops
-LEARN_S = 0.6  # at the start of each reply, learn the echo level from every frame and never barge in
+LEARN_S = 1.5  # at the start of each reply, learn the echo level from every frame and never barge in
+# A barge-in of one or two words is almost always our own voice misheard ("Do-do", "Listener lock"),
+# unless it is one of these
+SHORT_BARGE_OK = {"stop", "wait", "stop it", "stop talking", "hold on", "pause", "enough", "ok stop", "okay stop",
+                  "pause listening", "stop listening"}
 REPEATS = 3  # a phrase said this many times in a row is Whisper making things up ("chapter 9 chapter 9 ...")
 MODEL = "mlx-community/whisper-large-v3-turbo"
 # Words Whisper should expect; biases spelling, not content
@@ -213,6 +217,7 @@ def run(args) -> None:
         stream.start()
 
     paused = False
+    barged = False  # the turn being recorded started by interrupting a reply
     pre = collections.deque(maxlen=PREROLL)
     turn: list[np.ndarray] = []
     run_speech = silent = 0
@@ -249,6 +254,7 @@ def run(args) -> None:
                 if talking_back and args.barge_in:
                     speaker.stop()
                     log("(interrupted the reply)")
+                    barged = True
                 elif talking_back:
                     run_speech = 0
                     continue
@@ -262,6 +268,7 @@ def run(args) -> None:
 
         audio = np.concatenate(turn).astype(np.float32) / 32768.0
         turn, run_speech = [], 0
+        was_barge, barged = barged, False
         pre.clear()
         if len(audio) / SR - END_FRAMES * FRAME_MS / 1000 < MIN_SPEECH_S:
             continue
@@ -274,6 +281,9 @@ def run(args) -> None:
             continue
         if is_echo(text):
             log(f"(ignored, my own voice) {text}")
+            continue
+        if was_barge and len(n.split()) <= 2 and n not in SHORT_BARGE_OK:
+            log(f"(dropped, short interruption, probably my own voice) {text}")
             continue
         if n in ("pause listening", "stop listening"):
             paused = True
