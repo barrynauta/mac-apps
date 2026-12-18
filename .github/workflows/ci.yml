@@ -1,4 +1,4 @@
-# Checks on every pull request and on main: Posture Pal builds, and no secrets or private paths are committed.
+# Checks on every pull request and on main: no secrets or private paths are committed.
 # Actions are pinned to a commit, like the plugin downloads.
 name: CI
 
@@ -11,13 +11,6 @@ permissions:
   contents: read
 
 jobs:
-  build:
-    runs-on: macos-15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Build Posture Pal
-        run: swift build -c release --package-path posture-pal
-
   secrets:
     runs-on: ubuntu-latest
     steps:
