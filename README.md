@@ -1,5 +1,7 @@
 # mac-apps
 
+[![License](https://img.shields.io/github/license/barrynauta/mac-apps)](LICENSE) ![Platform](https://img.shields.io/badge/platform-macOS%2014%2B-lightgrey?logo=apple) ![Swift](https://img.shields.io/badge/Swift-5.10-F05138?logo=swift&logoColor=white)
+
 Small macOS apps, one folder each. The menu-bar apps build on their own with Swift (macOS 14 or later): `cd <app> && ./make_app.sh`. Focus Board, Posture Pal and Quack now live in their own repos, [barrynauta/focus-board](https://github.com/barrynauta/focus-board), [barrynauta/posture-pal](https://github.com/barrynauta/posture-pal) and [barrynauta/quack](https://github.com/barrynauta/quack). Everything they keep stays on your Mac.
 
 | App | What it does |
